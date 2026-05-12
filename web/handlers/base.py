@@ -1,12 +1,12 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<17175297.hk@gmail.com>
 #         http://binux.me
 # Created on 2012-12-15 16:16:38
 
 
-from typing import Any, Awaitable, Mapping, MutableMapping, Union
+from collections.abc import Awaitable, Mapping, MutableMapping
+from typing import Any, Union
 
 import jinja2
 import tornado.web
@@ -19,19 +19,25 @@ from db import DB
 from libs import fetcher, utils
 from libs.log import Log
 
-logger_web_handler = Log('QD.Web.Handler').getlogger()
+logger_web_handler = Log("QD.Web.Handler").getlogger()
 
-__ALL__ = ['HTTPError', 'BaseHandler', 'BaseWebSocket', 'BaseUIModule', 'logger_Web_Handler', ]
+__ALL__ = [
+    "HTTPError",
+    "BaseHandler",
+    "BaseWebSocket",
+    "BaseUIModule",
+    "logger_Web_Handler",
+]
 
 
 class _BaseHandler(tornado.web.RequestHandler):
-    application_export: set[str] = set(('db', ))
+    application_export: set[str] = set(("db",))
     db: DB
 
     def __getattr__(self, key):
         if key in self.application_export:
             return getattr(self.application, key)
-        raise AttributeError(f'no such attr: {key}')
+        raise AttributeError(f"no such attr: {key}")
 
     def render_string(self, template_name, **kwargs):
         try:
@@ -42,13 +48,12 @@ class _BaseHandler(tornado.web.RequestHandler):
         namespace = dict(
             static_url=self.static_url,
             xsrf_token=self.xsrf_token,
-
             handler=self,
             request=self.request,
             current_user=self.current_user,
             locale=self.locale,
             xsrf_form_html=self.xsrf_form_html,
-            reverse_url=self.reverse_url
+            reverse_url=self.reverse_url,
         )
         namespace.update(kwargs)
 
@@ -58,7 +63,7 @@ class _BaseHandler(tornado.web.RequestHandler):
         user = self.current_user
         userid = None
         if user:
-            userid = user['id']
+            userid = user["id"]
         self.db.redis.evil(self.ip, userid, incr)
 
     @property
@@ -70,29 +75,33 @@ class _BaseHandler(tornado.web.RequestHandler):
         return utils.ip2varbinary(self.request.remote_ip, utils.is_ip(self.request.remote_ip))
 
     def get_current_user(self):
-        ret = self.get_secure_cookie('user', max_age_days=config.cookie_days)
+        ret = self.get_secure_cookie("user", max_age_days=config.cookie_days)
         if not ret:
             return ret
         user = umsgpack.unpackb(ret)
         try:
-            user['isadmin'] = 'admin' in user['role'] if isinstance(user, Union[Mapping, MutableMapping]) and user.get('role') else False
+            user["isadmin"] = (
+                "admin" in user["role"]
+                if isinstance(user, Union[Mapping, MutableMapping]) and user.get("role")
+                else False
+            )
         except Exception as e:
             logger_web_handler.debug(e, exc_info=config.traceback_print)
             return None
         return user
 
-    def permission(self, obj, mode='r'):
+    def permission(self, obj, mode="r"):
         user = self.current_user
         if not obj:
             return False
-        if 'userid' not in obj:
+        if "userid" not in obj:
             return False
-        if not obj['userid']:
-            if mode == 'r':
+        if not obj["userid"]:
+            if mode == "r":
                 return True
-            if user and user['isadmin']:
+            if user and user["isadmin"]:
                 return True
-        if user and obj['userid'] == user['id']:
+        if user and obj["userid"] == user["id"]:
             return True
         return False
 
@@ -101,7 +110,7 @@ class _BaseHandler(tornado.web.RequestHandler):
 
 
 class BaseHandler(_BaseHandler):
-    application_export = set(('db', 'fetcher'))
+    application_export = set(("db", "fetcher"))
     fetcher: fetcher.Fetcher
 
     def prepare(self):
@@ -110,11 +119,11 @@ class BaseHandler(_BaseHandler):
         user = self.current_user
         userid = None
         if user:
-            userid = user['id']
+            userid = user["id"]
         if self.db.redis.is_evil(self.ip, userid):
             raise HTTPError(403)
 
-    def check_permission(self, obj, mode='r'):
+    def check_permission(self, obj, mode="r"):
         if not obj:
             self.evil(+1)
             raise HTTPError(404)
@@ -131,21 +140,21 @@ class BaseWebSocketHandler(_BaseHandler, tornado.websocket.WebSocketHandler):
         user = self.current_user
         userid = None
         if user:
-            userid = user['id']
+            userid = user["id"]
         if self.db.redis.is_evil(self.ip, userid):
             self.set_status(403)
-            self.finish('Forbidden: iP or userid arrived at the limit of evil')
+            self.finish("Forbidden: iP or userid arrived at the limit of evil")
 
-    def check_permission(self, obj, mode='r'):
+    def check_permission(self, obj, mode="r"):
         if not obj:
             self.evil(+1)
             self.set_status(404)
-            self.finish('Not Found')
+            self.finish("Not Found")
             raise HTTPError(404)
         if not self.permission(obj, mode):
             self.evil(+5)
             self.set_status(401)
-            self.finish('Unauthorized')
+            self.finish("Unauthorized")
             raise HTTPError(401)
         return obj
 

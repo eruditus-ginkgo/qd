@@ -1,5 +1,4 @@
-﻿#!/usr/bin/env python
-# -*- encoding: utf-8 -*-
+#!/usr/bin/env python
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -19,11 +18,11 @@ import socket
 import struct
 import time
 import uuid
-from binascii import (a2b_base64, a2b_hex, a2b_qp, a2b_uu, b2a_base64, b2a_hex,
-                      b2a_qp, b2a_uu, crc32, crc_hqx)
+from binascii import a2b_base64, a2b_hex, a2b_qp, a2b_uu, b2a_base64, b2a_hex, b2a_qp, b2a_uu, crc32, crc_hqx
+from collections.abc import Iterable, Mapping
 from email.mime.text import MIMEText
 from hashlib import sha1
-from typing import Any, Iterable, Mapping, Tuple, Union
+from typing import Any, Union
 from urllib import parse as urllib_parse
 
 import charset_normalizer
@@ -47,7 +46,7 @@ except ImportError:
     # Assume we're running in FIPS mode here
     _md5 = None  # type: ignore
 
-logger_util = Log('QD.Http.Util').getlogger()
+logger_util = Log("QD.Http.Util").getlogger()
 
 
 def ip2int(addr):
@@ -85,7 +84,7 @@ def varbinary2ip(addr: Union[bytes, int, str]):
     if isinstance(addr, int):
         return int2ip(addr)
     if isinstance(addr, str):
-        addr = addr.encode('utf-8')
+        addr = addr.encode("utf-8")
     if len(addr) == 4:
         return socket.inet_ntop(socket.AF_INET, addr)
     if len(addr) == 16:
@@ -94,16 +93,19 @@ def varbinary2ip(addr: Union[bytes, int, str]):
 
 def is_ip(addr=None):
     if addr:
-        p = re.compile(r'''
+        p = re.compile(
+            r"""
          ((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?) # IPv4
          |::ffff:(0:)?((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?) # IPv4 mapped / translated addresses
          # |fe80:(:[0-9a-fA-F]{1,4}){0,4}(%\w+)? # IPv6 link-local
          |([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4} # IPv6 full
          |(([0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4})?::(([0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4})? # IPv6 with ::
-         ''', re.VERBOSE)
+         """,
+            re.VERBOSE,
+        )
         tmp = p.match(addr)
         if tmp and tmp[0] == addr:
-            if ':' in tmp[0]:
+            if ":" in tmp[0]:
                 return 6
             else:
                 return 4
@@ -113,12 +115,13 @@ def is_ip(addr=None):
 
 
 def urlmatch(url):
-    reobj = re.compile(r"""(?xi)\A
+    reobj = re.compile(
+        r"""(?xi)\A
                 ([a-z][a-z0-9+\-.]*://)?                            # Scheme
                 ([a-z0-9\-._~%]+                                    # domain or IPv4 host
                 |\[[a-z0-9\-._~%!$&'()*+,;=:]+\])                   # IPv6+ host
-                (:[0-9]+)? """                                      # :port
-                       )
+                (:[0-9]+)? """  # :port
+    )
     match = reobj.search(url)
     return match.group()
 
@@ -209,27 +212,27 @@ def url_match_with_limit(url):
         # fragment
         r"(?:#\S*)?"
         r"$",
-        re.UNICODE | re.IGNORECASE
+        re.UNICODE | re.IGNORECASE,
     )
 
     match = reobj.search(url)
     if match:
         return match.group()
-    return ''
+    return ""
 
 
 def domain_match(domain):
     reobj = re.compile(
-        r'^(?:[a-zA-Z0-9]'  # First character of the domain
-        r'(?:[a-zA-Z0-9-_]{0,61}[A-Za-z0-9])?\.)'  # Sub domain + hostname
-        r'+[A-Za-z0-9][A-Za-z0-9-_]{0,61}'  # First 61 characters of the gTLD
-        r'[A-Za-z]$'  # Last character of the gTLD
+        r"^(?:[a-zA-Z0-9]"  # First character of the domain
+        r"(?:[a-zA-Z0-9-_]{0,61}[A-Za-z0-9])?\.)"  # Sub domain + hostname
+        r"+[A-Za-z0-9][A-Za-z0-9-_]{0,61}"  # First 61 characters of the gTLD
+        r"[A-Za-z]$"  # Last character of the gTLD
     )
 
     match = reobj.search(domain)
     if match:
         return match.group()
-    return ''
+    return ""
 
 
 def func_cache(f):
@@ -251,10 +254,10 @@ def method_cache(fn):
         # pylint: disable=protected-access
         tmp = {}
         for k, v in kwargs.items():
-            if k == 'sql_session':
+            if k == "sql_session":
                 continue
             tmp[k] = v
-        if not hasattr(self, '_cache'):
+        if not hasattr(self, "_cache"):
             self._cache = {}
         key = umsgpack.packb((args, tmp))
         if key not in self._cache:
@@ -262,6 +265,7 @@ def method_cache(fn):
         return self._cache[key]
 
     return wrapper
+
 
 # full_format=True 的时候是具体时间，full_format=False就是几秒钟几分钟几小时时间格式----此处为模糊时间格式模式
 
@@ -279,7 +283,7 @@ def format_date(date, gmt_offset=time.timezone / 60, relative=True, shorter=Fals
     For dates in the future, we fall back to full format.
     """
     if not date:
-        return '-'
+        return "-"
     if isinstance(date, float) or isinstance(date, int):
         date = datetime.datetime.utcfromtimestamp(date)
     now = datetime.datetime.utcnow()
@@ -311,21 +315,17 @@ def format_date(date, gmt_offset=time.timezone / 60, relative=True, shorter=Fals
 
         if days == 0:
             format = "%(time)s"
-        elif days == 1 and local_date.day == local_yesterday.day and \
-                relative and later == '前':
+        elif days == 1 and local_date.day == local_yesterday.day and relative and later == "前":
             format = "昨天" if shorter else "昨天 %(time)s"
-        elif days == 1 and local_date.day == local_tomorrow.day and \
-                relative and later == '后':
+        elif days == 1 and local_date.day == local_tomorrow.day and relative and later == "后":
             format = "明天" if shorter else "明天 %(time)s"
         # elif days < 5:
-            # format = "%(weekday)s" if shorter else "%(weekday)s %(time)s"
+        # format = "%(weekday)s" if shorter else "%(weekday)s %(time)s"
         elif days < 334:  # 11mo, since confusing for same month last year
-            format = "%(month_name)s-%(day)s" if shorter else \
-                "%(month_name)s-%(day)s %(time)s"
+            format = "%(month_name)s-%(day)s" if shorter else "%(month_name)s-%(day)s %(time)s"
 
     if format is None:
-        format = "%(year)s-%(month_name)s-%(day)s" if shorter else \
-            "%(year)s-%(month_name)s-%(day)s %(time)s"
+        format = "%(year)s-%(month_name)s-%(day)s" if shorter else "%(year)s-%(month_name)s-%(day)s %(time)s"
 
     str_time = f"{local_date.hour:02d}:{local_date.minute:02d}:{local_date.second:02d}"
 
@@ -334,13 +334,13 @@ def format_date(date, gmt_offset=time.timezone / 60, relative=True, shorter=Fals
         "weekday": local_date.weekday(),
         "day": str(local_date.day),
         "year": str(local_date.year),
-        "time": str_time
+        "time": str_time,
     }
 
 
 def utf8(value):
     if isinstance(value, str):
-        return value.encode('utf8')
+        return value.encode("utf8")
     return value
 
 
@@ -351,16 +351,16 @@ def conver2unicode(value, html_unescape=False):
         except Exception as e:
             logger_util.debug(e, exc_info=config.traceback_print)
             value = str(value)
-    tmp = bytes(value, 'unicode_escape').decode('utf-8').replace(r'\u', r'\\u').replace(r'\\\u', r'\\u')
-    tmp = bytes(tmp, 'utf-8').decode('unicode_escape')
-    tmp = tmp.encode('utf-8').replace(b'\xc2\xa0', b'\xa0').decode('unicode_escape')
+    tmp = bytes(value, "unicode_escape").decode("utf-8").replace(r"\u", r"\\u").replace(r"\\\u", r"\\u")
+    tmp = bytes(tmp, "utf-8").decode("unicode_escape")
+    tmp = tmp.encode("utf-8").replace(b"\xc2\xa0", b"\xa0").decode("unicode_escape")
     if html_unescape:
         tmp = html.unescape(tmp)
     return tmp
 
 
 def urlencode_with_encoding(
-    value: Union[str, Mapping[str, Any], Iterable[Tuple[str, Any]]],
+    value: Union[str, Mapping[str, Any], Iterable[tuple[str, Any]]],
     encoding: str = "utf-8",
     for_qs: bool = False,
 ) -> str:
@@ -386,72 +386,70 @@ def urlencode_with_encoding(
         return url_quote(value, charset=encoding, for_qs=for_qs)
 
     if isinstance(value, dict):
-        items: Iterable[Tuple[str, Any]] = value.items()
+        items: Iterable[tuple[str, Any]] = value.items()
     else:
         items = value  # type: ignore
 
-    return "&".join(
-        f"{url_quote(k, for_qs=True)}={url_quote(v, for_qs=True)}" for k, v in items
-    )
+    return "&".join(f"{url_quote(k, for_qs=True)}={url_quote(v, for_qs=True)}" for k, v in items)
 
 
 def to_bool(value):
-    ''' return a bool for the arg '''
+    """return a bool for the arg"""
     if value is None or isinstance(value, bool):
         return value
     if isinstance(value, str):
         value = value.lower()
-    if value in ('yes', 'on', '1', 'true', 1):
+    if value in ("yes", "on", "1", "true", 1):
         return True
     return False
 
 
 async def send_mail(to, subject, text=None, html=None, shark=False, _from=f"QD提醒 <noreply@{config.domain}>"):
     if not config.mailgun_key:
-        subtype = 'html' if html else 'plain'
-        await _send_mail(to, subject, html or text or '', subtype)
+        subtype = "html" if html else "plain"
+        await _send_mail(to, subject, html or text or "", subtype)
         return
 
-    httpclient.AsyncHTTPClient.configure('tornado.curl_httpclient.CurlAsyncHTTPClient')
+    httpclient.AsyncHTTPClient.configure("tornado.curl_httpclient.CurlAsyncHTTPClient")
     if shark:
         client = httpclient.AsyncHTTPClient()
     else:
         client = httpclient.HTTPClient()
 
     body = {
-        'from': utf8(_from),
-        'to': utf8(to),
-        'subject': utf8(subject),
+        "from": utf8(_from),
+        "to": utf8(to),
+        "subject": utf8(subject),
     }
 
     if text:
-        body['text'] = utf8(text)
+        body["text"] = utf8(text)
     elif html:
-        body['html'] = utf8(html)
+        body["html"] = utf8(html)
     else:
-        raise Exception('need text or html')
+        raise Exception("need text or html")
 
     req = httpclient.HTTPRequest(
         method="POST",
         url=f"https://api.mailgun.net/v3/{config.mailgun_domain}/messages",
         auth_username="api",
         auth_password=config.mailgun_key,
-        body=urllib_parse.urlencode(body)
+        body=urllib_parse.urlencode(body),
     )
     res = await client.fetch(req)
     return res
 
 
-async def _send_mail(to, subject, text=None, subtype='html'):
+async def _send_mail(to, subject, text=None, subtype="html"):
     if not config.mail_smtp:
-        logger_util.info('no smtp')
+        logger_util.info("no smtp")
         return
-    msg = MIMEText(text, _subtype=subtype, _charset='utf-8')
-    msg['Subject'] = subject
-    msg['From'] = config.mail_from
-    msg['To'] = to
+    msg = MIMEText(text, _subtype=subtype, _charset="utf-8")
+    msg["Subject"] = subject
+    msg["From"] = config.mail_from
+    msg["To"] = to
     try:
-        logger_util.info('send mail to %s', to)
+        logger_util.info("send mail to %s", to)
         tls_established = False
 
         # Create SMTP connection according to the configuration
@@ -480,7 +478,7 @@ async def _send_mail(to, subject, text=None, subtype='html'):
             s.quit()
 
     except Exception as e:
-        logger_util.error('error occurred while sending mail: %s', e, exc_info=config.traceback_print)
+        logger_util.error("error occurred while sending mail: %s", e, exc_info=config.traceback_print)
     return
 
 
@@ -494,29 +492,25 @@ def get_encodings_from_content(content):
     pragma_re = re.compile(r'<meta.*?content=["\']*;?charset=(.+?)["\'>]', flags=re.I)
     xml_re = re.compile(r'^<\?xml.*?encoding=["\']*(.+?)["\'>]')
 
-    return (
-        charset_re.findall(content)
-        + pragma_re.findall(content)
-        + xml_re.findall(content)
-    )
+    return charset_re.findall(content) + pragma_re.findall(content) + xml_re.findall(content)
 
 
 def find_encoding(content, headers=None):
     # content is unicode
     if isinstance(content, str):
-        return 'utf-8'
+        return "utf-8"
 
     encoding = None
 
     # Try charset from content-type
     if headers:
         encoding = get_encoding_from_headers(headers)
-        if encoding == 'ISO-8859-1':
+        if encoding == "ISO-8859-1":
             encoding = None
 
     # Fallback to auto-detected encoding.
     if not encoding and charset_normalizer is not None:
-        encoding = charset_normalizer.detect(content)['encoding']
+        encoding = charset_normalizer.detect(content)["encoding"]
 
     # Try charset from content
     if not encoding:
@@ -526,23 +520,23 @@ def find_encoding(content, headers=None):
         except Exception as e:
             logger_util.debug(e, exc_info=config.traceback_print)
             if isinstance(content, bytes):
-                return encoding or 'utf-8'
+                return encoding or "utf-8"
 
-    if encoding and encoding.lower() == 'gb2312':
-        encoding = 'gb18030'
+    if encoding and encoding.lower() == "gb2312":
+        encoding = "gb18030"
 
-    return encoding or 'latin_1'
+    return encoding or "latin_1"
 
 
 def decode(content, headers=None):
     encoding = find_encoding(content, headers)
-    if encoding == 'unicode':
+    if encoding == "unicode":
         return content
 
     try:
-        return content.decode(encoding, 'replace')
+        return content.decode(encoding, "replace")
     except Exception as e:
-        logger_util.error('utils.decode: %s', e, exc_info=config.traceback_print)
+        logger_util.error("utils.decode: %s", e, exc_info=config.traceback_print)
         return None
 
 
@@ -558,17 +552,17 @@ def quote_chinese(value, sep="", encoding="utf-8", decoding="utf-8"):
 
 
 def secure_hash_s(value, hash_func=sha1):
-    ''' Return a secure hash hex digest of data. '''
+    """Return a secure hash hex digest of data."""
 
     digest = hash_func()
-    value = to_bytes(value, errors='surrogate_or_strict')
+    value = to_bytes(value, errors="surrogate_or_strict")
     digest.update(value)
     return digest.hexdigest()
 
 
 def md5string(value):
     if _md5 is None:
-        raise ValueError('MD5 not available. Possibly running in FIPS mode')
+        raise ValueError("MD5 not available. Possibly running in FIPS mode")
     return secure_hash_s(value, _md5)
 
 
@@ -612,29 +606,29 @@ def get_date_time(date=True, time=True, time_difference=0):
     now_date = datetime.datetime.today() + datetime.timedelta(hours=time_difference)
     if date:
         if time:
-            return str(now_date).split('.', maxsplit=1)[0]
+            return str(now_date).split(".", maxsplit=1)[0]
         else:
             return str(now_date.date())
     elif time:
-        return str(now_date.time()).split('.', maxsplit=1)[0]
+        return str(now_date.time()).split(".", maxsplit=1)[0]
     else:
         return ""
 
 
 def strftime(string_format, second=None):
-    ''' return a date string using string. See https://docs.python.org/3/library/time.html#time.strftime for format '''
+    """return a date string using string. See https://docs.python.org/3/library/time.html#time.strftime for format"""
     if second is not None:
         try:
             second = float(second)
         except Exception as e:
-            raise Exception(f'Invalid value for epoch value ({second})') from e
+            raise Exception(f"Invalid value for epoch value ({second})") from e
     return time.strftime(string_format, time.localtime(second))
 
 
-def regex_replace(value='', pattern='', replacement='', count=0, ignorecase=False, multiline=False):
-    ''' Perform a `re.sub` returning a string '''
+def regex_replace(value="", pattern="", replacement="", count=0, ignorecase=False, multiline=False):
+    """Perform a `re.sub` returning a string"""
 
-    value = to_text(value, errors='surrogate_or_strict', nonstring='simplerepr')
+    value = to_text(value, errors="surrogate_or_strict", nonstring="simplerepr")
 
     flags = 0
     if ignorecase:
@@ -646,9 +640,9 @@ def regex_replace(value='', pattern='', replacement='', count=0, ignorecase=Fals
 
 
 def regex_findall(value, pattern, ignorecase=False, multiline=False):
-    ''' Perform re.findall and return the list of matches '''
+    """Perform re.findall and return the list of matches"""
 
-    value = to_text(value, errors='surrogate_or_strict', nonstring='simplerepr')
+    value = to_text(value, errors="surrogate_or_strict", nonstring="simplerepr")
 
     flags = 0
     if ignorecase:
@@ -659,25 +653,25 @@ def regex_findall(value, pattern, ignorecase=False, multiline=False):
 
 
 def regex_search(value, pattern, *args, **kwargs):
-    ''' Perform re.search and return the list of matches or a backref '''
+    """Perform re.search and return the list of matches or a backref"""
 
-    value = to_text(value, errors='surrogate_or_strict', nonstring='simplerepr')
+    value = to_text(value, errors="surrogate_or_strict", nonstring="simplerepr")
 
     groups = list()
     for arg in args:
-        if arg.startswith('\\g'):
-            match = re.match(r'\\g<(\S+)>', arg).group(1)
+        if arg.startswith("\\g"):
+            match = re.match(r"\\g<(\S+)>", arg).group(1)
             groups.append(match)
-        elif arg.startswith('\\'):
-            match = int(re.match(r'\\(\d+)', arg).group(1))
+        elif arg.startswith("\\"):
+            match = int(re.match(r"\\(\d+)", arg).group(1))
             groups.append(match)
         else:
-            raise Exception('Unknown argument')
+            raise Exception("Unknown argument")
 
     flags = 0
-    if kwargs.get('ignorecase'):
+    if kwargs.get("ignorecase"):
         flags |= re.I
-    if kwargs.get('multiline'):
+    if kwargs.get("multiline"):
         flags |= re.M
 
     match = re.search(pattern, value, flags)
@@ -692,7 +686,7 @@ def regex_search(value, pattern, *args, **kwargs):
 
 
 def ternary(value, true_val, false_val, none_val=None):
-    '''  value ? true_val : false_val '''
+    """value ? true_val : false_val"""
     if (value is None or isinstance(value, Undefined)) and none_val is not None:
         return none_val
     elif bool(value):
@@ -701,27 +695,27 @@ def ternary(value, true_val, false_val, none_val=None):
         return false_val
 
 
-def regex_escape(value, re_type='python'):
-    value = to_text(value, errors='surrogate_or_strict', nonstring='simplerepr')
+def regex_escape(value, re_type="python"):
+    value = to_text(value, errors="surrogate_or_strict", nonstring="simplerepr")
     # '''Escape all regular expressions special characters from STRING.'''
-    if re_type == 'python':
+    if re_type == "python":
         return re.escape(value)
-    if re_type == 'posix_basic':
+    if re_type == "posix_basic":
         # list of BRE special chars:
         # https://en.wikibooks.org/wiki/Regular_Expressions/POSIX_Basic_Regular_Expressions
-        return regex_replace(value, r'([].[^$*\\])', r'\\\1')
+        return regex_replace(value, r"([].[^$*\\])", r"\\\1")
     # TODO: implement posix_extended
     # It's similar to, but different from python regex, which is similar to,
     # but different from PCRE.  It's possible that re.escape would work here.
     # https://remram44.github.io/regex-cheatsheet/regex.html#programs
-    elif re_type == 'posix_extended':
-        raise Exception(f'Regex type ({re_type}) not yet implemented')
+    elif re_type == "posix_extended":
+        raise Exception(f"Regex type ({re_type}) not yet implemented")
     else:
-        raise Exception(f'Invalid regex type ({re_type})')
+        raise Exception(f"Invalid regex type ({re_type})")
 
 
-def timestamp(type='int'):
-    if type == 'float':
+def timestamp(type="int"):
+    if type == "float":
         return time.time()
     return int(time.time())
 
@@ -778,32 +772,32 @@ def divide(*args):
     return result
 
 
-def is_num(value: str = ''):
+def is_num(value: str = ""):
     value = str(value)
-    if value.count('.') == 1:
-        tmp = value.split('.')
-        return tmp[0].lstrip('-').isdigit() and tmp[1].isdigit()
+    if value.count(".") == 1:
+        tmp = value.split(".")
+        return tmp[0].lstrip("-").isdigit() and tmp[1].isdigit()
     else:
-        return value.lstrip('-').isdigit()
+        return value.lstrip("-").isdigit()
 
 
-def get_hash(value, hashtype='sha1'):
+def get_hash(value, hashtype="sha1"):
     try:
         h = hashlib.new(hashtype)
     except Exception as e:
         # hash is not supported?
         raise e
 
-    h.update(to_bytes(value, errors='surrogate_or_strict'))
+    h.update(to_bytes(value, errors="surrogate_or_strict"))
     return h.hexdigest()
 
 
-def get_encrypted_password(password, hashtype='sha512', salt=None, salt_size=None, rounds=None, ident=None):
+def get_encrypted_password(password, hashtype="sha512", salt=None, salt_size=None, rounds=None, ident=None):
     passlib_mapping = {
-        'md5': 'md5_crypt',
-        'blowfish': 'bcrypt',
-        'sha256': 'sha256_crypt',
-        'sha512': 'sha512_crypt',
+        "md5": "md5_crypt",
+        "blowfish": "bcrypt",
+        "sha256": "sha256_crypt",
+        "sha512": "sha512_crypt",
     }
 
     hashtype = passlib_mapping.get(hashtype, hashtype)
@@ -818,17 +812,17 @@ def to_uuid(value, namespace=uuid.NAMESPACE_URL):
         except (AttributeError, ValueError) as e:
             raise Exception(f"Invalid value '{to_native(namespace)}' for 'namespace': {to_native(e)}") from e
     # uuid.uuid5() requires bytes on Python 2 and bytes or text or Python 3
-    return to_text(uuid.uuid5(uuid_namespace, to_native(value, errors='surrogate_or_strict')))
+    return to_text(uuid.uuid5(uuid_namespace, to_native(value, errors="surrogate_or_strict")))
 
 
 def mandatory(value, msg=None):
-    ''' Make a variable mandatory '''
+    """Make a variable mandatory"""
     if isinstance(value, Undefined):
         # pylint: disable=protected-access
         if value._undefined_name is not None:
             name = f"'{to_text(value._undefined_name)}' "
         else:
-            name = ''
+            name = ""
 
         if msg is not None:
             raise Exception(to_native(msg))
@@ -838,125 +832,161 @@ def mandatory(value, msg=None):
     return value
 
 
-def b64encode(value, encoding='utf-8'):
-    return to_text(base64.b64encode(to_bytes(value, encoding=encoding, errors='surrogate_or_strict')))
+def b64encode(value, encoding="utf-8"):
+    return to_text(base64.b64encode(to_bytes(value, encoding=encoding, errors="surrogate_or_strict")))
 
 
-def b64decode(value, encoding='utf-8'):
-    return to_text(base64.b64decode(to_bytes(value, errors='surrogate_or_strict')), encoding=encoding)
+def b64decode(value, encoding="utf-8"):
+    return to_text(base64.b64decode(to_bytes(value, errors="surrogate_or_strict")), encoding=encoding)
 
 
 def switch_mode(mode):
     mode = mode.upper()
-    if mode == 'CBC':
+    if mode == "CBC":
         return AES.MODE_CBC
-    elif mode == 'ECB':
+    elif mode == "ECB":
         return AES.MODE_ECB
-    elif mode == 'CFB':
+    elif mode == "CFB":
         return AES.MODE_CFB
-    elif mode == 'OFB':
+    elif mode == "OFB":
         return AES.MODE_OFB
-    elif mode == 'CTR':
+    elif mode == "CTR":
         return AES.MODE_CTR
-    elif mode == 'OPENPGP':
+    elif mode == "OPENPGP":
         return AES.MODE_OPENPGP
-    elif mode == 'GCM':
+    elif mode == "GCM":
         return AES.MODE_GCM
-    elif mode == 'CCM':
+    elif mode == "CCM":
         return AES.MODE_CCM
-    elif mode == 'SIV':
+    elif mode == "SIV":
         return AES.MODE_SIV
-    elif mode == 'OCB':
+    elif mode == "OCB":
         return AES.MODE_OCB
-    elif mode == 'EAX':
+    elif mode == "EAX":
         return AES.MODE_EAX
     else:
-        raise Exception(f'Invalid AES mode: {mode}')
+        raise Exception(f"Invalid AES mode: {mode}")
 
 
-def _aes_encrypt(word: str, key: str, mode='CBC', iv: Union[str, bytes, None] = None, output_format='base64', padding=True, padding_style='pkcs7', no_packb=True):
+def _aes_encrypt(
+    word: str,
+    key: str,
+    mode="CBC",
+    iv: Union[str, bytes, None] = None,
+    output_format="base64",
+    padding=True,
+    padding_style="pkcs7",
+    no_packb=True,
+):
     if key is None:
-        raise Exception('key is required')
+        raise Exception("key is required")
     if isinstance(iv, str):
         iv = iv.encode("utf-8")
     mode = switch_mode(mode)
-    return aes_encrypt(word.encode("utf-8"), key.encode("utf-8"), mode=mode, iv=iv, output=output_format, padding=padding, padding_style=padding_style, no_packb=no_packb)
+    return aes_encrypt(
+        word.encode("utf-8"),
+        key.encode("utf-8"),
+        mode=mode,
+        iv=iv,
+        output=output_format,
+        padding=padding,
+        padding_style=padding_style,
+        no_packb=no_packb,
+    )
 
 
-def _aes_decrypt(word: str, key: str, mode='CBC', iv: Union[str, bytes, None] = None, input_format='base64', padding=True, padding_style='pkcs7', no_packb=True):
+def _aes_decrypt(
+    word: str,
+    key: str,
+    mode="CBC",
+    iv: Union[str, bytes, None] = None,
+    input_format="base64",
+    padding=True,
+    padding_style="pkcs7",
+    no_packb=True,
+):
     if key is None:
-        raise Exception('key is required')
+        raise Exception("key is required")
     if isinstance(iv, str):
         iv = iv.encode("utf-8")
     mode = switch_mode(mode)
-    return aes_decrypt(word.encode("utf-8"), key.encode("utf-8"), mode=mode, iv=iv, input=input_format, padding=padding, padding_style=padding_style, no_packb=no_packb)
+    return aes_decrypt(
+        word.encode("utf-8"),
+        key.encode("utf-8"),
+        mode=mode,
+        iv=iv,
+        input=input_format,
+        padding=padding,
+        padding_style=padding_style,
+        no_packb=no_packb,
+    )
 
 
 jinja_globals = {
     # types
-    'int': do_int,
-    'float': do_float,
-    'bool': to_bool,
-    'utf8': utf8,
-    'unicode': conver2unicode,
-    'urlencode': urlencode_with_encoding,
-    'quote_chinese': quote_chinese,
+    "int": do_int,
+    "float": do_float,
+    "bool": to_bool,
+    "utf8": utf8,
+    "unicode": conver2unicode,
+    "urlencode": urlencode_with_encoding,
+    "quote_chinese": quote_chinese,
     # binascii
-    'b2a_hex': b2a_hex,
-    'a2b_hex': a2b_hex,
-    'b2a_uu': b2a_uu,
-    'a2b_uu': a2b_uu,
-    'b2a_base64': b2a_base64,
-    'a2b_base64': a2b_base64,
-    'b2a_qp': b2a_qp,
-    'a2b_qp': a2b_qp,
-    'crc_hqx': crc_hqx,
-    'crc32': crc32,
+    "b2a_hex": b2a_hex,
+    "a2b_hex": a2b_hex,
+    "b2a_uu": b2a_uu,
+    "a2b_uu": a2b_uu,
+    "b2a_base64": b2a_base64,
+    "a2b_base64": a2b_base64,
+    "b2a_qp": b2a_qp,
+    "a2b_qp": a2b_qp,
+    "crc_hqx": crc_hqx,
+    "crc32": crc32,
     # format
-    'format': format,
+    "format": format,
     # base64
-    'b64decode': b64decode,
-    'b64encode': b64encode,
+    "b64decode": b64decode,
+    "b64encode": b64encode,
     # uuid
-    'to_uuid': to_uuid,
+    "to_uuid": to_uuid,
     # hash filters
     # md5 hex digest of string
-    'md5': md5string,
+    "md5": md5string,
     # sha1 hex digest of string
-    'sha1': secure_hash_s,
+    "sha1": secure_hash_s,
     # generic hashing
-    'password_hash': get_encrypted_password,
-    'hash': get_hash,
-    'aes_encrypt': _aes_encrypt,
-    'aes_decrypt': _aes_decrypt,
+    "password_hash": get_encrypted_password,
+    "hash": get_hash,
+    "aes_encrypt": _aes_encrypt,
+    "aes_decrypt": _aes_decrypt,
     # time
-    'timestamp': timestamp,
-    'date_time': get_date_time,
+    "timestamp": timestamp,
+    "date_time": get_date_time,
     # Calculate
-    'is_num': is_num,
-    'add': add,
-    'sub': sub,
-    'multiply': multiply,
-    'divide': divide,
-    'Faker': Faker,
+    "is_num": is_num,
+    "add": add,
+    "sub": sub,
+    "multiply": multiply,
+    "divide": divide,
+    "Faker": Faker,
     # regex
-    'regex_replace': regex_replace,
-    'regex_escape': regex_escape,
-    'regex_search': regex_search,
-    'regex_findall': regex_findall,
+    "regex_replace": regex_replace,
+    "regex_escape": regex_escape,
+    "regex_search": regex_search,
+    "regex_findall": regex_findall,
     # ? : ;
-    'ternary': ternary,
+    "ternary": ternary,
     # random stuff
-    'random': random_fliter,
-    'shuffle': randomize_list,
+    "random": random_fliter,
+    "shuffle": randomize_list,
     # undefined
-    'mandatory': mandatory,
+    "mandatory": mandatory,
     # debug
-    'type_debug': lambda value: value.__class__.__name__,
+    "type_debug": lambda value: value.__class__.__name__,
 }
 
 jinja_inner_globals = {
-    'dict': dict,
-    'lipsum': generate_lorem_ipsum,
-    'range': range,
+    "dict": dict,
+    "lipsum": generate_lorem_ipsum,
+    "range": range,
 }

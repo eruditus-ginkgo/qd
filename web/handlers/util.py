@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # pylint: disable=broad-exception-raised
 
 import base64
@@ -11,7 +10,6 @@ import re
 import time
 import traceback
 import urllib
-from typing import Optional
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -52,9 +50,7 @@ class UtilDelayParaHandler(BaseHandler):
         try:
             seconds = float(self.get_argument("seconds", 0))
         except Exception as e:
-            logger_web_handler.debug(
-                "Error, delay 0.0 second: %s", e, exc_info=config.traceback_print
-            )
+            logger_web_handler.debug("Error, delay 0.0 second: %s", e, exc_info=config.traceback_print)
             self.write("Error, delay 0.0 second.")
             return
         if seconds < 0:
@@ -74,9 +70,7 @@ class UtilDelayIntHandler(BaseHandler):
         try:
             seconds = float(seconds)
         except Exception as e:
-            logger_web_handler.debug(
-                "Error, delay 0.0 second: %s", e, exc_info=config.traceback_print
-            )
+            logger_web_handler.debug("Error, delay 0.0 second: %s", e, exc_info=config.traceback_print)
             self.write("Error, delay 0.0 second.")
             return
         if seconds < 0:
@@ -96,9 +90,7 @@ class UtilDelayHandler(BaseHandler):
         try:
             seconds = float(seconds)
         except Exception as e:
-            logger_web_handler.debug(
-                "Error, delay 0.0 second: %s", e, exc_info=config.traceback_print
-            )
+            logger_web_handler.debug("Error, delay 0.0 second: %s", e, exc_info=config.traceback_print)
             self.write("Error, delay 0.0 second.")
             return
         if seconds < 0:
@@ -106,9 +98,7 @@ class UtilDelayHandler(BaseHandler):
         elif seconds >= delay_max_timeout:
             seconds = delay_max_timeout
             await gen.sleep(seconds)
-            self.write(
-                f"Error, limited by {delay_max_timeout}, delay {seconds} second."
-            )
+            self.write(f"Error, limited by {delay_max_timeout}, delay {seconds} second.")
             return
         await gen.sleep(seconds)
         self.write(f"delay {seconds} second.")
@@ -148,9 +138,7 @@ class TimeStampHandler(BaseHandler):
                 )
                 rtv["北京时间"] = tmp(rtv["完整时间戳"], cst_tz).strftime(time_format)
                 rtv["GMT格式"] = tmp(rtv["完整时间戳"], utc_tz).strftime(GMT_FORMAT)
-                rtv["ISO格式"] = (
-                    tmp(rtv["完整时间戳"], utc_tz).isoformat().split("+")[0] + "Z"
-                )
+                rtv["ISO格式"] = tmp(rtv["完整时间戳"], utc_tz).isoformat().split("+")[0] + "Z"
             else:
                 # 当前本机时间戳, 本机时间和北京时间
                 rtv["完整时间戳"] = time.time()
@@ -166,9 +154,7 @@ class TimeStampHandler(BaseHandler):
                 )
                 rtv["北京时间"] = tmp(rtv["完整时间戳"], cst_tz).strftime(time_format)
                 rtv["GMT格式"] = tmp(rtv["完整时间戳"], utc_tz).strftime(GMT_FORMAT)
-                rtv["ISO格式"] = (
-                    tmp(rtv["完整时间戳"], utc_tz).isoformat().split("+")[0] + "Z"
-                )
+                rtv["ISO格式"] = tmp(rtv["完整时间戳"], utc_tz).isoformat().split("+")[0] + "Z"
             rtv["状态"] = "200"
         except Exception as e:
             rtv["状态"] = str(e)
@@ -193,18 +179,9 @@ class UniCodeHandler(BaseHandler):
         try:
             content = self.get_argument("content", "")
             html_unescape = self.get_argument("html_unescape", "false")
-            tmp = (
-                bytes(content, "unicode_escape")
-                .decode("utf-8")
-                .replace(r"\u", r"\\u")
-                .replace(r"\\\u", r"\\u")
-            )
+            tmp = bytes(content, "unicode_escape").decode("utf-8").replace(r"\u", r"\\u").replace(r"\\\u", r"\\u")
             tmp = bytes(tmp, "utf-8").decode("unicode_escape")
-            tmp = (
-                tmp.encode("utf-8")
-                .replace(b"\xc2\xa0", b"\xa0")
-                .decode("unicode_escape")
-            )
+            tmp = tmp.encode("utf-8").replace(b"\xc2\xa0", b"\xa0").decode("unicode_escape")
             if strtobool(html_unescape):
                 tmp = html.unescape(tmp)
             rtv["转换后"] = tmp
@@ -221,18 +198,9 @@ class UniCodeHandler(BaseHandler):
         try:
             content = self.get_argument("content", "")
             html_unescape = self.get_argument("html_unescape", "false")
-            tmp = (
-                bytes(content, "unicode_escape")
-                .decode("utf-8")
-                .replace(r"\u", r"\\u")
-                .replace(r"\\\u", r"\\u")
-            )
+            tmp = bytes(content, "unicode_escape").decode("utf-8").replace(r"\u", r"\\u").replace(r"\\\u", r"\\u")
             tmp = bytes(tmp, "utf-8").decode("unicode_escape")
-            tmp = (
-                tmp.encode("utf-8")
-                .replace(b"\xc2\xa0", b"\xa0")
-                .decode("unicode_escape")
-            )
+            tmp = tmp.encode("utf-8").replace(b"\xc2\xa0", b"\xa0").decode("unicode_escape")
             if strtobool(html_unescape):
                 tmp = html.unescape(tmp)
             rtv["转换后"] = tmp
@@ -468,9 +436,7 @@ class UtilRSAHandler(BaseHandler):
                     self.write(crypt_text)
                     return
                 elif func.find("decode") > -1:
-                    decrypt_text = cipher_rsa.decrypt(
-                        base64.b64decode(data), Random.new().read
-                    )
+                    decrypt_text = cipher_rsa.decrypt(base64.b64decode(data), Random.new().read)
                     decrypt_text = decrypt_text.decode("utf8")
                     self.write(decrypt_text)
                     return
@@ -487,9 +453,7 @@ class UtilRSAHandler(BaseHandler):
 
 class ToolboxHandler(BaseHandler):
     async def get(self, userid):
-        if self.current_user["isadmin"] or self.check_permission(
-            {"userid": int(userid)}, "r"
-        ):
+        if self.current_user["isadmin"] or self.check_permission({"userid": int(userid)}, "r"):
             await self.render("toolbox.html", userid=userid)
 
     async def post(self, userid):
@@ -501,15 +465,9 @@ class ToolboxHandler(BaseHandler):
                 async with self.db.transaction() as sql_session:
                     if await self.db.user.challenge_md5(
                         email, pwd, sql_session=sql_session
-                    ) or await self.db.user.challenge(
-                        email, pwd, sql_session=sql_session
-                    ):
+                    ) or await self.db.user.challenge(email, pwd, sql_session=sql_session):
                         notepadid = self.get_argument("id_notepad", 1)
-                        userid = (
-                            await self.db.user.get(
-                                email=email, fields=("id",), sql_session=sql_session
-                            )
-                        )["id"]
+                        userid = (await self.db.user.get(email=email, fields=("id",), sql_session=sql_session))["id"]
                         text_data = (
                             await self.db.notepad.get(
                                 userid,
@@ -554,9 +512,7 @@ class ToolboxNotepadHandler(BaseHandler):
     async def get(self, userid=None, notepadid=1):
         if userid is None:
             raise HTTPError(405)
-        if self.current_user["isadmin"] or self.check_permission(
-            {"userid": int(userid)}, "r"
-        ):
+        if self.current_user["isadmin"] or self.check_permission({"userid": int(userid)}, "r"):
             notepadlist = await self.db.notepad.list(
                 fields=("notepadid", "content"),
                 limit=config.notepad_limit,
@@ -597,15 +553,9 @@ class ToolboxNotepadHandler(BaseHandler):
                 async with self.db.transaction() as sql_session:
                     if await self.db.user.challenge_md5(
                         email, pwd, sql_session=sql_session
-                    ) or await self.db.user.challenge(
-                        email, pwd, sql_session=sql_session
-                    ):
+                    ) or await self.db.user.challenge(email, pwd, sql_session=sql_session):
                         notepadid = int(self.get_argument("id_notepad", 1))
-                        userid = (
-                            await self.db.user.get(
-                                email=email, fields=("id",), sql_session=sql_session
-                            )
-                        )["id"]
+                        userid = (await self.db.user.get(email=email, fields=("id",), sql_session=sql_session))["id"]
                         notepad = await self.db.notepad.get(
                             userid,
                             notepadid,
@@ -666,9 +616,7 @@ class ToolboxNotepadListHandler(BaseHandler):
     async def get(self, userid=None, notepadid=1):
         if userid is None:
             raise HTTPError(405)
-        if self.current_user["isadmin"] or self.check_permission(
-            {"userid": int(userid)}, "r"
-        ):
+        if self.current_user["isadmin"] or self.check_permission({"userid": int(userid)}, "r"):
             notepadlist = await self.db.notepad.list(
                 fields=("notepadid", "content"),
                 limit=config.notepad_limit,
@@ -708,14 +656,8 @@ class ToolboxNotepadListHandler(BaseHandler):
                 async with self.db.transaction() as sql_session:
                     if await self.db.user.challenge_md5(
                         email, pwd, sql_session=sql_session
-                    ) or await self.db.user.challenge(
-                        email, pwd, sql_session=sql_session
-                    ):
-                        userid = (
-                            await self.db.user.get(
-                                email=email, fields=("id",), sql_session=sql_session
-                            )
-                        )["id"]
+                    ) or await self.db.user.challenge(email, pwd, sql_session=sql_session):
+                        userid = (await self.db.user.get(email=email, fields=("id",), sql_session=sql_session))["id"]
                         notepadid = self.get_argument("id_notepad", "-1")
                         if not notepadid:
                             notepadid = -1
@@ -733,22 +675,16 @@ class ToolboxNotepadListHandler(BaseHandler):
                             raise Exception("无法获取该用户记事本编号")
                         if f.find("add") > -1:
                             if len(notepadlist) >= config.notepad_limit:
-                                raise Exception(
-                                    f"记事本数量超过上限, limit: {config.notepad_limit}"
-                                )
+                                raise Exception(f"记事本数量超过上限, limit: {config.notepad_limit}")
                             new_data = self.get_argument("data", "")
                             if new_data == "":
                                 new_data = None
                             if notepadid == -1:
                                 notepadid = notepadlist[-1] + 1
                             elif notepadid in notepadlist:
-                                raise Exception(
-                                    f"记事本编号已存在, id_notepad: {notepadid}"
-                                )
+                                raise Exception(f"记事本编号已存在, id_notepad: {notepadid}")
                             await self.db.notepad.add(
-                                dict(
-                                    userid=userid, notepadid=notepadid, content=new_data
-                                ),
+                                dict(userid=userid, notepadid=notepadid, content=new_data),
                                 sql_session=sql_session,
                             )
                             self.write(f"添加成功, id_notepad: {notepadid}")
@@ -756,14 +692,10 @@ class ToolboxNotepadListHandler(BaseHandler):
                         elif f.find("delete") > -1:
                             if notepadid > 0:
                                 if notepadid not in notepadlist:
-                                    raise Exception(
-                                        f"记事本编号不存在, id_notepad: {notepadid}"
-                                    )
+                                    raise Exception(f"记事本编号不存在, id_notepad: {notepadid}")
                                 if notepadid == 1:
                                     raise Exception("默认记事本不能删除")
-                                await self.db.notepad.delete(
-                                    userid, notepadid, sql_session=sql_session
-                                )
+                                await self.db.notepad.delete(userid, notepadid, sql_session=sql_session)
                                 self.write(f"删除成功, id_notepad: {notepadid}")
                                 return
                             else:
@@ -810,20 +742,12 @@ class DdddOcrServer:
                     self.extra[onnx_name] = ddddocr.DdddOcr(
                         show_ad=False,
                         import_onnx_path=os.path.join(
-                            os.path.abspath(
-                                os.path.dirname(
-                                    os.path.dirname(os.path.dirname(__file__))
-                                )
-                            ),
+                            os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
                             "config",
                             f"{onnx_name}.onnx",
                         ),
                         charsets_path=os.path.join(
-                            os.path.abspath(
-                                os.path.dirname(
-                                    os.path.dirname(os.path.dirname(__file__))
-                                )
-                            ),
+                            os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
                             "config",
                             f"{onnx_name}.json",
                         ),
@@ -841,32 +765,26 @@ class DdddOcrServer:
     def detection(self, img: bytes):
         return self.det.detection(img)
 
-    def slide_match(
-        self, imgtarget: bytes, imgbg: bytes, comparison=False, simple_target=False
-    ):
+    def slide_match(self, imgtarget: bytes, imgbg: bytes, comparison=False, simple_target=False):
         if comparison:
             return self.slide.slide_comparison(imgtarget, imgbg)
         if not simple_target:
             try:
                 return self.slide.slide_match(imgtarget, imgbg)
             except Exception as e:
-                logger_web_handler.debug(
-                    "slide_match error: %s", e, exc_info=config.traceback_print
-                )
+                logger_web_handler.debug("slide_match error: %s", e, exc_info=config.traceback_print)
         return self.slide.slide_match(imgtarget, imgbg, simple_target=True)
 
 
 if ddddocr:
-    DDDDOCR_SERVER: Optional[DdddOcrServer] = DdddOcrServer()
+    DDDDOCR_SERVER: DdddOcrServer | None = DdddOcrServer()
 else:
     DDDDOCR_SERVER = None
 
 
 async def get_img_from_url(imgurl):
     async with aiohttp.ClientSession(conn_timeout=config.connect_timeout) as session:
-        async with session.get(
-            imgurl, verify_ssl=False, timeout=config.request_timeout
-        ) as res:
+        async with session.get(imgurl, verify_ssl=False, timeout=config.request_timeout) as res:
             content = await res.read()
             base64_data = base64.b64encode(content).decode()
             return base64.b64decode(base64_data)
@@ -882,9 +800,7 @@ async def get_img(
             try:
                 return await get_img_from_url(img)
             except Exception as e:
-                logger_web_handler.debug(
-                    "get_img_from_url error: %s", e, exc_info=config.traceback_print
-                )
+                logger_web_handler.debug("get_img_from_url error: %s", e, exc_info=config.traceback_print)
                 return base64.b64decode(img)
         return base64.b64decode(img)
     elif imgurl:
@@ -903,9 +819,7 @@ class DdddOcrHandler(BaseHandler):
                 old = bool(strtobool(self.get_argument("old", "False")))
                 extra_onnx_name = self.get_argument("extra_onnx_name", "")
                 img = await get_img(img, imgurl)
-                rtv["Result"] = DDDDOCR_SERVER.classification(
-                    img, old=old, extra_onnx_name=extra_onnx_name
-                )
+                rtv["Result"] = DDDDOCR_SERVER.classification(img, old=old, extra_onnx_name=extra_onnx_name)
                 rtv["状态"] = "OK"
             else:
                 raise HTTPError(406)
@@ -920,9 +834,7 @@ class DdddOcrHandler(BaseHandler):
         rtv = {}
         try:
             if DDDDOCR_SERVER:
-                if self.request.headers.get("Content-Type", "").startswith(
-                    "application/json"
-                ):
+                if self.request.headers.get("Content-Type", "").startswith("application/json"):
                     body_dict = json.loads(self.request.body)
                     img = body_dict.get("img", "")
                     imgurl = body_dict.get("imgurl", "")
@@ -935,9 +847,7 @@ class DdddOcrHandler(BaseHandler):
                     extra_onnx_name = self.get_argument("extra_onnx_name", "")
 
                 img = await get_img(img, imgurl)
-                rtv["Result"] = DDDDOCR_SERVER.classification(
-                    img, old=old, extra_onnx_name=extra_onnx_name
-                )
+                rtv["Result"] = DDDDOCR_SERVER.classification(img, old=old, extra_onnx_name=extra_onnx_name)
                 rtv["状态"] = "OK"
             else:
                 raise HTTPError(406)
@@ -972,9 +882,7 @@ class DdddDetHandler(BaseHandler):
         rtv = {}
         try:
             if DDDDOCR_SERVER:
-                if self.request.headers.get("Content-Type", "").startswith(
-                    "application/json"
-                ):
+                if self.request.headers.get("Content-Type", "").startswith("application/json"):
                     body_dict = json.loads(self.request.body)
                     img = body_dict.get("img", "")
                     imgurl = body_dict.get("imgurl", "")
@@ -1001,9 +909,7 @@ class DdddSlideHandler(BaseHandler):
             if DDDDOCR_SERVER:
                 imgtarget = self.get_argument("imgtarget", "")
                 imgbg = self.get_argument("imgbg", "")
-                simple_target = bool(
-                    strtobool(self.get_argument("simple_target", "False"))
-                )
+                simple_target = bool(strtobool(self.get_argument("simple_target", "False")))
                 comparison = bool(strtobool(self.get_argument("comparison", "False")))
                 imgtarget = await get_img(imgtarget, "")
                 imgbg = await get_img(imgbg, "")
@@ -1024,25 +930,17 @@ class DdddSlideHandler(BaseHandler):
         rtv = {}
         try:
             if DDDDOCR_SERVER:
-                if self.request.headers.get("Content-Type", "").startswith(
-                    "application/json"
-                ):
+                if self.request.headers.get("Content-Type", "").startswith("application/json"):
                     body_dict = json.loads(self.request.body)
                     imgtarget = body_dict.get("imgtarget", "")
                     imgbg = body_dict.get("imgbg", "")
-                    simple_target = bool(
-                        strtobool(body_dict.get("simple_target", "False"))
-                    )
+                    simple_target = bool(strtobool(body_dict.get("simple_target", "False")))
                     comparison = bool(strtobool(body_dict.get("comparison", "False")))
                 else:
                     imgtarget = self.get_argument("imgtarget", "")
                     imgbg = self.get_argument("imgbg", "")
-                    simple_target = bool(
-                        strtobool(self.get_argument("simple_target", "False"))
-                    )
-                    comparison = bool(
-                        strtobool(self.get_argument("comparison", "False"))
-                    )
+                    simple_target = bool(strtobool(self.get_argument("simple_target", "False")))
+                    comparison = bool(strtobool(self.get_argument("comparison", "False")))
 
                 imgtarget = await get_img(imgtarget, "")
                 imgbg = await get_img(imgbg, "")

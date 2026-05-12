@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -13,9 +12,10 @@ import re
 import time
 import traceback
 import urllib.parse as urlparse
+from collections.abc import Iterable
 from datetime import datetime
 from io import BytesIO
-from typing import Dict, Iterable, Tuple
+from typing import Any
 
 from jinja2.sandbox import SandboxedEnvironment as Environment
 from tornado import httpclient, simple_httpclient
@@ -45,12 +45,10 @@ local_host = f"http://{config.bind}:{config.port}".replace("0.0.0.0", "localhost
 NOT_RETYR_CODE = config.not_retry_code
 
 
-class Fetcher(object):
+class Fetcher:
     def __init__(self, download_size_limit=config.download_size_limit):
         if pycurl:
-            httpclient.AsyncHTTPClient.configure(
-                "tornado.curl_httpclient.CurlAsyncHTTPClient"
-            )
+            httpclient.AsyncHTTPClient.configure("tornado.curl_httpclient.CurlAsyncHTTPClient")
         self.client = httpclient.AsyncHTTPClient()
         self.download_size_limit = download_size_limit
         self.jinja_env = Environment()
@@ -73,9 +71,7 @@ class Fetcher(object):
             if not obj.get(key):
                 return
             try:
-                obj[key] = self.jinja_env.from_string(obj[key]).render(
-                    _cookies=_cookies, **env
-                )
+                obj[key] = self.jinja_env.from_string(obj[key]).render(_cookies=_cookies, **env)
                 return True
             except Exception as e:
                 log_error = f"The error occurred when rendering template {key}: {obj[key]} \\r\\n {repr(e)}"
@@ -145,15 +141,10 @@ class Fetcher(object):
                             headers.pop("content-length")
                             curl.setopt(
                                 pycurl.HTTPHEADER,
-                                [
-                                    f"{native_str(k)}: {native_str(v)}"
-                                    for k, v in HTTPHeaders(headers).get_all()
-                                ],
+                                [f"{native_str(k)}: {native_str(v)}" for k, v in HTTPHeaders(headers).get_all()],
                             )
                     except Exception as e:
-                        logger_fetcher.debug(
-                            "unsetopt pycurl.CONTENT_LENGTH failed: %s", e
-                        )
+                        logger_fetcher.debug("unsetopt pycurl.CONTENT_LENGTH failed: %s", e)
                 if config.dns_server:
                     curl.setopt(pycurl.DNS_SERVERS, config.dns_server)
                 curl.setopt(pycurl.NOPROGRESS, 0)
@@ -187,13 +178,7 @@ class Fetcher(object):
         if req.headers.get("cookie"):
             req.headers["Cookie"] = req.headers.pop("cookie")
         if req.headers.get("Cookie"):
-            session.update(
-                dict(
-                    x.strip().split("=", 1)
-                    for x in req.headers["Cookie"].split(";")
-                    if "=" in x
-                )
-            )
+            session.update(dict(x.strip().split("=", 1) for x in req.headers["Cookie"].split(";") if "=" in x))
         if isinstance(env["session"], cookie_utils.CookieSession):
             session.from_json(env["session"].to_json())
         else:
@@ -241,13 +226,8 @@ class Fetcher(object):
                 url=request.url,
                 httpVersion="HTTP/1.1",
                 headers=build_headers(request.headers),
-                queryString=[
-                    {"name": n, "value": v} for n, v in urlparse.parse_qsl(url.query)
-                ],
-                cookies=[
-                    {"name": n, "value": v}
-                    for n, v in urlparse.parse_qsl(request.headers.get("cookie", ""))
-                ],
+                queryString=[{"name": n, "value": v} for n, v in urlparse.parse_qsl(url.query)],
+                cookies=[{"name": n, "value": v} for n, v in urlparse.parse_qsl(request.headers.get("cookie", ""))],
                 headersSize=-1,
                 bodySize=len(request.body) if request.body else 0,
             )
@@ -258,15 +238,8 @@ class Fetcher(object):
                     mimeType=request.headers.get("content-type"),
                     text=request.body,
                 )
-                if (
-                    ret["postData"]["mimeType"]
-                    and "application/x-www-form-urlencoded"
-                    in ret["postData"]["mimeType"]
-                ):
-                    ret["postData"]["params"] = [
-                        {"name": n, "value": v}
-                        for n, v in urlparse.parse_qsl(request.body)
-                    ]
+                if ret["postData"]["mimeType"] and "application/x-www-form-urlencoded" in ret["postData"]["mimeType"]:
+                    ret["postData"]["params"] = [{"name": n, "value": v} for n, v in urlparse.parse_qsl(request.body)]
                     try:
                         _ = json.dumps(ret["postData"]["params"])
                     except UnicodeDecodeError as e:
@@ -316,9 +289,7 @@ class Fetcher(object):
             pageref="page_0",
         )
         if response.body and "image" in response.headers.get("content-type"):
-            entry["response"]["content"]["decoded"] = base64.b64encode(
-                response.body
-            ).decode("ascii")
+            entry["response"]["content"]["decoded"] = base64.b64encode(response.body).decode("ascii")
         return entry
 
     def run_rule(self, response, rule, env):
@@ -333,9 +304,7 @@ class Fetcher(object):
             if _from == "content":
                 if content[0] == -1:
                     if response.headers and isinstance(response.headers, HTTPHeaders):
-                        content[0] = utils.decode(
-                            response.body, headers=response.headers
-                        )
+                        content[0] = utils.decode(response.body, headers=response.headers)
                     else:
                         content[0] = utils.decode(response.body)
                 if "content-type" in response.headers:
@@ -349,31 +318,15 @@ class Fetcher(object):
                 return response.headers.get(_from, "")
             elif _from == "header":
                 try:
-                    if hasattr(response, "headers") and isinstance(
-                        response.headers, HTTPHeaders
-                    ):
-                        return "\n".join(
-                            [
-                                f"{key}: {value}"
-                                for key, value in response.headers.get_all()
-                            ]
-                        )
-                    return "\n".join(
-                        [
-                            f"{key}: {value}"
-                            for key, value in response.headers._dict.items()
-                        ]
-                    )  # pylint: disable=protected-access
+                    if hasattr(response, "headers") and isinstance(response.headers, HTTPHeaders):
+                        return "\n".join([f"{key}: {value}" for key, value in response.headers.get_all()])
+                    return "\n".join([f"{key}: {value}" for key, value in response.headers._dict.items()])  # pylint: disable=protected-access
                 except Exception as e:
-                    logger_fetcher.error(
-                        "Run rule failed: %s", str(e), exc_info=config.traceback_print
-                    )
+                    logger_fetcher.error("Run rule failed: %s", str(e), exc_info=config.traceback_print)
                 try:
                     return json.dumps(response.headers._dict)  # pylint: disable=protected-access
                 except Exception as e:
-                    logger_fetcher.error(
-                        "Run rule failed: %s", str(e), exc_info=config.traceback_print
-                    )
+                    logger_fetcher.error("Run rule failed: %s", str(e), exc_info=config.traceback_print)
             else:
                 return ""
 
@@ -388,9 +341,7 @@ class Fetcher(object):
             if not obj.get(key):
                 return
             try:
-                obj[key] = self.jinja_env.from_string(obj[key]).render(
-                    _cookies=_cookies, **env["variables"]
-                )
+                obj[key] = self.jinja_env.from_string(obj[key]).render(_cookies=_cookies, **env["variables"])
                 return True
             except Exception as e:
                 log_error = f"The error occurred when rendering template {key}: {obj[key]} \\r\\n {repr(e)}"
@@ -414,11 +365,7 @@ class Fetcher(object):
                 msg = f"Fail assert: {json.dumps(r, ensure_ascii=False)} from failed_asserts"
                 break
 
-        if (
-            not success
-            and msg
-            and (response.error or (response.reason and str(response.reason) != "OK"))
-        ):
+        if not success and msg and (response.error or (response.reason and str(response.reason) != "OK")):
             msg += f", \\r\\nResponse Error : {response.error or response.reason}"
 
         for r in rule.get("extract_variables") or "":
@@ -438,17 +385,13 @@ class Fetcher(object):
                 if "s" in re_m.group(2):
                     flags |= re.S  # 使 . 匹配包括换行在内的所有字符
                 if "u" in re_m.group(2):
-                    flags |= (
-                        re.U
-                    )  # 根据Unicode字符集解析字符。这个标志影响 \w, \W, \b, \B.
+                    flags |= re.U  # 根据Unicode字符集解析字符。这个标志影响 \w, \W, \b, \B.
                 if "x" in re_m.group(2):
                     pass  # flags |= re.X # 该标志通过给予你更灵活的格式以便你将正则表达式写得更易于理解。暂不启用
 
             if find_all:
                 try:
-                    env["variables"][r["name"]] = re.compile(pattern, flags).findall(
-                        getdata(r["from"])
-                    )
+                    env["variables"][r["name"]] = re.compile(pattern, flags).findall(getdata(r["from"]))
                 except Exception as e:
                     env["variables"][r["name"]] = str(e)
             else:
@@ -473,20 +416,14 @@ class Fetcher(object):
                 url=en["request"]["url"],
                 httpVersion="HTTP/1.1",
                 headers=[
-                    {"name": x["name"], "value": x["value"], "checked": True}
-                    for x in en["request"].get("headers", [])
+                    {"name": x["name"], "value": x["value"], "checked": True} for x in en["request"].get("headers", [])
                 ],
-                queryString=[
-                    {"name": n, "value": v} for n, v in urlparse.parse_qsl(url.query)
-                ],
+                queryString=[{"name": n, "value": v} for n, v in urlparse.parse_qsl(url.query)],
                 cookies=[
-                    {"name": x["name"], "value": x["value"], "checked": True}
-                    for x in en["request"].get("cookies", [])
+                    {"name": x["name"], "value": x["value"], "checked": True} for x in en["request"].get("cookies", [])
                 ],
                 headersSize=-1,
-                bodySize=len(en["request"].get("data"))
-                if en["request"].get("data")
-                else 0,
+                bodySize=len(en["request"].get("data")) if en["request"].get("data") else 0,
             )
             if en["request"].get("data"):
                 request["postData"] = dict(
@@ -495,13 +432,9 @@ class Fetcher(object):
                 )
                 if (
                     request["postData"]["mimeType"]
-                    and "application/x-www-form-urlencoded"
-                    in request["postData"]["mimeType"]
+                    and "application/x-www-form-urlencoded" in request["postData"]["mimeType"]
                 ):
-                    params = [
-                        {"name": x[0], "value": x[1]}
-                        for x in urlparse.parse_qsl(en["request"]["data"], True)
-                    ]
+                    params = [{"name": x[0], "value": x[1]} for x in urlparse.parse_qsl(en["request"]["data"], True)]
                     request["postData"]["params"] = params
                     try:
                         _ = json.dumps(request["postData"]["params"])
@@ -584,12 +517,7 @@ class Fetcher(object):
                             curl_content_length=curl_content_length,
                         )
                         e.response = await self.client.fetch(req)
-                    elif (
-                        e.code == 400
-                        and e.message == "Bad Request"
-                        and req
-                        and req.headers.get("content-length")
-                    ):
+                    elif e.code == 400 and e.message == "Bad Request" and req and req.headers.get("content-length"):
                         logger_fetcher.warning(
                             "%s %s [Warning] %s -> Try to retry!",
                             req.method,
@@ -604,9 +532,7 @@ class Fetcher(object):
                             curl_content_length=False,
                         )
                         e.response = await self.client.fetch(req)
-                    elif e.code not in NOT_RETYR_CODE or (
-                        empty_retry and not e.response
-                    ):
+                    elif e.code not in NOT_RETYR_CODE or (empty_retry and not e.response):
                         try:
                             logger_fetcher.warning(
                                 "%s %s [Warning] %s -> Try to retry!",
@@ -618,21 +544,15 @@ class Fetcher(object):
                             e.response = await client.fetch(req)
                         except Exception as e0:
                             logger_fetcher.error(
-                                e.message.replace("\\r\\n", "\r\n")
-                                or e.response.replace("\\r\\n", "\r\n")
-                                or e0,
+                                e.message.replace("\\r\\n", "\r\n") or e.response.replace("\\r\\n", "\r\n") or e0,
                                 exc_info=config.traceback_print,
                             )
                     else:
                         try:
-                            logger_fetcher.warning(
-                                "%s %s [Warning] %s", req.method, req.url, e
-                            )
+                            logger_fetcher.warning("%s %s [Warning] %s", req.method, req.url, e)
                         except Exception as e0:
                             logger_fetcher.error(
-                                e.message.replace("\\r\\n", "\r\n")
-                                or e.response.replace("\\r\\n", "\r\n")
-                                or e0,
+                                e.message.replace("\\r\\n", "\r\n") or e.response.replace("\\r\\n", "\r\n") or e0,
                                 exc_info=config.traceback_print,
                             )
                 else:
@@ -703,9 +623,7 @@ class Fetcher(object):
         if proxy is None:
             proxy = {}
 
-        rule, env, response = await self.build_response(
-            obj, proxy, curl_encoding, curl_content_length, empty_retry
-        )
+        rule, env, response = await self.build_response(obj, proxy, curl_encoding, curl_content_length, empty_retry)
 
         env["session"].extract_cookies_to_jar(response.request, response)
         success, msg = self.run_rule(response, rule, env)
@@ -717,9 +635,7 @@ class Fetcher(object):
             "msg": msg,
         }
 
-    FOR_START = re.compile(
-        r"{%\s*for\s+(\w+)\s+in\s+(\w+|list\([\s\S]*\)|range\([\s\S]*\))\s*%}"
-    )
+    FOR_START = re.compile(r"{%\s*for\s+(\w+)\s+in\s+(\w+|list\([\s\S]*\)|range\([\s\S]*\))\s*%}")
     IF_START = re.compile(r"{%\s*if\s+(.+)\s*%}")
     WHILE_START = re.compile(r"{%\s*while\s+(.+)\s*%}")
     ELSE_START = re.compile(r"{%\s*else\s*%}")
@@ -808,7 +724,7 @@ class Fetcher(object):
         proxies=config.proxies,
         request_limit=config.task_request_limit,
         tpl_length=0,
-    ) -> Tuple[Dict, int]:
+    ) -> tuple[dict, int]:
         """
         do a fetch of hole tpl
         """
@@ -830,11 +746,7 @@ class Fetcher(object):
                 _from_var = block["from"]
                 _from = env["variables"].get(_from_var, [])
                 try:
-                    if (
-                        isinstance(_from_var, str)
-                        and _from_var.startswith("list(")
-                        or _from_var.startswith("range(")
-                    ):
+                    if isinstance(_from_var, str) and _from_var.startswith("list(") or _from_var.startswith("range("):
                         _from = safe_eval(_from_var, env["variables"])
                     if not isinstance(_from, Iterable):
                         raise Exception("for循环只支持可迭代类型及变量")
@@ -844,12 +756,8 @@ class Fetcher(object):
                         logger_fetcher.exception(e)
                 if support_enum:
                     env["variables"]["loop_length"] = str(len(_from))
-                    env["variables"]["loop_depth"] = str(
-                        int(env["variables"].get("loop_depth", "0")) + 1
-                    )
-                    env["variables"]["loop_depth0"] = str(
-                        int(env["variables"].get("loop_depth0", "-1")) + 1
-                    )
+                    env["variables"]["loop_depth"] = str(int(env["variables"].get("loop_depth", "0")) + 1)
+                    env["variables"]["loop_depth0"] = str(int(env["variables"].get("loop_depth0", "-1")) + 1)
                     for idx, each in enumerate(_from):
                         env["variables"][block["target"]] = each
                         if idx == 0:
@@ -872,12 +780,8 @@ class Fetcher(object):
                             request_limit=request_limit,
                             tpl_length=tpl_length,
                         )
-                    env["variables"]["loop_depth"] = str(
-                        int(env["variables"].get("loop_depth", "0")) - 1
-                    )
-                    env["variables"]["loop_depth0"] = str(
-                        int(env["variables"].get("loop_depth0", "-1")) - 1
-                    )
+                    env["variables"]["loop_depth"] = str(int(env["variables"].get("loop_depth", "0")) - 1)
+                    env["variables"]["loop_depth0"] = str(int(env["variables"].get("loop_depth0", "-1")) - 1)
                 else:
                     for each in _from:
                         env["variables"][block["target"]] = each
@@ -890,16 +794,10 @@ class Fetcher(object):
                         )
             elif block["type"] == "while":
                 start_time = time.perf_counter()
-                env["variables"]["loop_depth"] = str(
-                    int(env["variables"].get("loop_depth", "0")) + 1
-                )
-                env["variables"]["loop_depth0"] = str(
-                    int(env["variables"].get("loop_depth0", "-1")) + 1
-                )
+                env["variables"]["loop_depth"] = str(int(env["variables"].get("loop_depth", "0")) + 1)
+                env["variables"]["loop_depth0"] = str(int(env["variables"].get("loop_depth0", "-1")) + 1)
                 while_idx = 0
-                while (
-                    time.perf_counter() - start_time <= config.task_while_loop_timeout
-                ):
+                while time.perf_counter() - start_time <= config.task_while_loop_timeout:
                     env["variables"]["loop_index"] = str(while_idx + 1)
                     env["variables"]["loop_index0"] = str(while_idx)
                     try:
@@ -938,12 +836,8 @@ class Fetcher(object):
                     raise Exception(
                         f"Failed at {block['idx']}/{tpl_length} while end, \\r\\nError: while loop timeout, time: {time.perf_counter() - start_time}s \\r\\nBlock condition: {block['condition']}"
                     )
-                env["variables"]["loop_depth"] = str(
-                    int(env["variables"].get("loop_depth", "0")) - 1
-                )
-                env["variables"]["loop_depth0"] = str(
-                    int(env["variables"].get("loop_depth0", "-1")) - 1
-                )
+                env["variables"]["loop_depth"] = str(int(env["variables"].get("loop_depth", "0")) - 1)
+                env["variables"]["loop_depth0"] = str(int(env["variables"].get("loop_depth0", "-1")) - 1)
             elif block["type"] == "if":
                 try:
                     condition = safe_eval(block["condition"], env["variables"])

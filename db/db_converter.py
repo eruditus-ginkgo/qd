@@ -1,5 +1,4 @@
 #! /usr/bin/env python
-# -*- coding: utf-8 -*-
 # vim:fenc=utf-8
 #
 # Copyright © 2016 Binux <roy@binux.me>
@@ -7,7 +6,6 @@
 import json
 import re
 import warnings
-from typing import Optional
 
 import aiosqlite
 from jinja2.nodes import Filter, Name
@@ -27,7 +25,7 @@ class DBconverter:
         self.path = path
         self.db = None
 
-    async def convert_new_type(self, db: Optional[DB] = None):
+    async def convert_new_type(self, db: DB | None = None):
         if db:
             self.db = db
         else:
@@ -37,9 +35,7 @@ class DBconverter:
 
         async def _convert_task(group_with_underline: bool):
             async with self.db.transaction() as sql_session:
-                await exec_shell(
-                    "ALTER TABLE `task` RENAME TO `taskold`", sql_session=sql_session
-                )
+                await exec_shell("ALTER TABLE `task` RENAME TO `taskold`", sql_session=sql_session)
                 if config.db_type == "sqlite3":
                     autokey = "AUTOINCREMENT"
                 else:
@@ -87,9 +83,7 @@ class DBconverter:
 
         async def _convert_tpl(group_with_underline: bool):
             async with self.db.transaction() as sql_session:
-                await exec_shell(
-                    "ALTER TABLE `tpl` RENAME TO `tplold`", sql_session=sql_session
-                )
+                await exec_shell("ALTER TABLE `tpl` RENAME TO `tplold`", sql_session=sql_session)
                 if config.db_type == "sqlite3":
                     autokey = "AUTOINCREMENT"
                 else:
@@ -136,9 +130,7 @@ class DBconverter:
 
         async def _convert_user():
             async with self.db.transaction() as sql_session:
-                await exec_shell(
-                    "ALTER TABLE `user` RENAME TO `userold`", sql_session=sql_session
-                )
+                await exec_shell("ALTER TABLE `user` RENAME TO `userold`", sql_session=sql_session)
                 if config.db_type == "sqlite3":
                     autokey = "AUTOINCREMENT"
                 else:
@@ -340,65 +332,49 @@ class DBconverter:
             await self.db.task.list(limit=1, fields=("retry_count",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `task` ADD `retry_count` INT NOT NULL DEFAULT 8 "
-            )
+            await exec_shell("ALTER TABLE `task` ADD `retry_count` INT NOT NULL DEFAULT 8 ")
 
         try:
             await self.db.task.list(limit=1, fields=("retry_interval",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `task` ADD `retry_interval` INT UNSIGNED NULL "
-            )
+            await exec_shell("ALTER TABLE `task` ADD `retry_interval` INT UNSIGNED NULL ")
 
         try:
             await self.db.task.list(limit=1, fields=("ontimeflg",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `task` ADD `ontimeflg` INT UNSIGNED NOT NULL DEFAULT 0 "
-            )
+            await exec_shell("ALTER TABLE `task` ADD `ontimeflg` INT UNSIGNED NOT NULL DEFAULT 0 ")
 
         try:
             await self.db.task.list(limit=1, fields=("ontime",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `task` ADD `ontime` VARCHAR(256) NOT NULL DEFAULT '00:10:00' "
-            )
+            await exec_shell("ALTER TABLE `task` ADD `ontime` VARCHAR(256) NOT NULL DEFAULT '00:10:00' ")
 
         try:
             await self.db.user.list(limit=1, fields=("skey",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `skey` VARBINARY(128) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `skey` VARBINARY(128) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("barkurl",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `barkurl` VARBINARY(128) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `barkurl` VARBINARY(128) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("wxpusher",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `wxpusher` VARBINARY(128) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `wxpusher` VARBINARY(128) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("noticeflg",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `noticeflg` INT UNSIGNED NOT NULL DEFAULT 1 "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `noticeflg` INT UNSIGNED NOT NULL DEFAULT 1 ")
 
         try:
             await self.db.user.list(limit=1, fields=("push_batch",))
@@ -418,17 +394,13 @@ class DBconverter:
             await self.db.tpl.list(limit=1, fields=("tplurl",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `tpl` ADD `tplurl` VARCHAR(1024) NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `tpl` ADD `tplurl` VARCHAR(1024) NULL DEFAULT '' ")
 
         try:
             await self.db.tpl.list(limit=1, fields=("updateable",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `tpl` ADD `updateable` INT UNSIGNED NOT NULL DEFAULT 0 "
-            )
+            await exec_shell("ALTER TABLE `tpl` ADD `updateable` INT UNSIGNED NOT NULL DEFAULT 0 ")
 
         try:
             await self.db.task.list(limit=1, fields=("pushsw",))
@@ -458,9 +430,7 @@ class DBconverter:
             await self.db.user.list(limit=1, fields=("status",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `status`  VARBINARY(1024) NOT NULL DEFAULT 'Enable' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `status`  VARBINARY(1024) NOT NULL DEFAULT 'Enable' ")
 
         try:
             temp = await self.db.site.get("1", fields=("regEn",))
@@ -478,60 +448,43 @@ class DBconverter:
             await self.db.site.get("1", fields=("MustVerifyEmailEn",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `site` ADD `MustVerifyEmailEn`  INT UNSIGNED NOT NULL DEFAULT 0 "
-            )
+            await exec_shell("ALTER TABLE `site` ADD `MustVerifyEmailEn`  INT UNSIGNED NOT NULL DEFAULT 0 ")
 
         try:
             groups = await self.db.task.list(limit=1, fields=("`groups`",))
             if groups:
                 await _convert_task(group_with_underline=False)
         except Exception as e:
-            if (
-                str(e).find("has no attribute '`groups`'") < 0
-                and str(e).find("no such column") > -1
-            ):
+            if str(e).find("has no attribute '`groups`'") < 0 and str(e).find("no such column") > -1:
                 logger_db_converter.debug(e)
 
         try:
             await self.db.task.list(limit=1, fields=("_groups",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `task` ADD `_groups` VARCHAR(256) NOT NULL DEFAULT 'None' "
-            )
+            await exec_shell("ALTER TABLE `task` ADD `_groups` VARCHAR(256) NOT NULL DEFAULT 'None' ")
 
         try:
             groups = await self.db.tpl.list(limit=1, fields=("`groups`",))
             if groups:
                 await _convert_tpl(group_with_underline=False)
         except Exception as e:
-            if (
-                str(e).find("has no attribute '`groups`'") < 0
-                and str(e).find("no such column") < 0
-            ):
+            if str(e).find("has no attribute '`groups`'") < 0 and str(e).find("no such column") < 0:
                 logger_db_converter.debug(e)
 
         try:
             await self.db.tpl.list(limit=1, fields=("_groups",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `tpl` ADD `_groups` VARCHAR(256) NOT NULL DEFAULT 'None' "
-            )
+            await exec_shell("ALTER TABLE `tpl` ADD `_groups` VARCHAR(256) NOT NULL DEFAULT 'None' ")
 
         try:
             tmp = await self.db.site.get("1", fields=("logDay",))
             tmp = tmp["logDay"]
         except Exception as e:
             logger_db_converter.debug(e)
-            if (
-                str(e).find("no such column") > -1
-                or str(e).find("has no attribute") > -1
-            ):
-                await exec_shell(
-                    "ALTER TABLE `site` ADD `logDay`  INT UNSIGNED NOT NULL DEFAULT 365 "
-                )
+            if str(e).find("no such column") > -1 or str(e).find("has no attribute") > -1:
+                await exec_shell("ALTER TABLE `site` ADD `logDay`  INT UNSIGNED NOT NULL DEFAULT 365 ")
             else:
                 if config.db_type == "sqlite3":
                     autokey = ""
@@ -543,9 +496,7 @@ class DBconverter:
                             `MustVerifyEmailEn` INT UNSIGNED NOT NULL DEFAULT 0,
                             `logDay` INT UNSIGNED NOT NULL DEFAULT 365
                             );""")
-                await exec_shell(
-                    "INSERT INTO `newsite` SELECT id,regEn,MustVerifyEmailEn,LogDay FROM `site`"
-                )
+                await exec_shell("INSERT INTO `newsite` SELECT id,regEn,MustVerifyEmailEn,LogDay FROM `site`")
                 await exec_shell("DROP TABLE `site`")
                 await exec_shell("CREATE TABLE `site` as select * from `newsite`")
                 await exec_shell("DROP TABLE `newsite`")
@@ -554,49 +505,37 @@ class DBconverter:
             await self.db.user.list(limit=1, fields=("diypusher",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `diypusher`  VARCHAR(1024) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `diypusher`  VARCHAR(1024) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("qywx_token",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `qywx_token`  VARCHAR(1024) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `qywx_token`  VARCHAR(1024) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("qywx_webhook",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `qywx_webhook`  VARCHAR(1024) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `qywx_webhook`  VARCHAR(1024) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("tg_token",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `tg_token`  VARCHAR(1024) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `tg_token`  VARCHAR(1024) NOT NULL DEFAULT '' ")
 
         try:
             await self.db.user.list(limit=1, fields=("dingding_token",))
         except Exception as e:
             logger_db_converter.debug(e)
-            await exec_shell(
-                "ALTER TABLE `user` ADD `dingding_token`  VARCHAR(1024) NOT NULL DEFAULT '' "
-            )
+            await exec_shell("ALTER TABLE `user` ADD `dingding_token`  VARCHAR(1024) NOT NULL DEFAULT '' ")
 
         if config.db_type == "sqlite3":
             try:
                 conn = await aiosqlite.connect(f"{config.sqlite3.path}")
                 conn.text_factory = bytes
-                cursor = await conn.execute(
-                    "SELECT id, password, userkey, password_md5 FROM user"
-                )
+                cursor = await conn.execute("SELECT id, password, userkey, password_md5 FROM user")
                 for row in await cursor.fetchall():
                     result = await update_shell(
                         update(User)
@@ -605,24 +544,16 @@ class DBconverter:
                     )
                 await cursor.close()
 
-                cursor = await conn.execute(
-                    "SELECT id, init_env, env, session FROM task"
-                )
+                cursor = await conn.execute("SELECT id, init_env, env, session FROM task")
                 for row in await cursor.fetchall():
                     result = await update_shell(
-                        update(Task)
-                        .where(Task.id == row[0])
-                        .values(init_env=row[1], env=row[2], session=row[3])
+                        update(Task).where(Task.id == row[0]).values(init_env=row[1], env=row[2], session=row[3])
                     )
                 await cursor.close()
 
                 cursor = await conn.execute("SELECT id, har, tpl FROM tpl")
                 for row in await cursor.fetchall():
-                    result = await update_shell(
-                        update(Tpl)
-                        .where(Tpl.id == row[0])
-                        .values(har=row[1], tpl=row[2])
-                    )
+                    result = await update_shell(update(Tpl).where(Tpl.id == row[0]).values(har=row[1], tpl=row[2]))
                 await cursor.close()
 
                 await conn.close()
@@ -634,20 +565,14 @@ class DBconverter:
         except Exception as e:
             logger_db_converter.debug(e)
             try:
-                await exec_shell(
-                    "ALTER TABLE `user` ADD  `password_md5` VARBINARY(128) NOT NULL DEFAULT '' "
-                )
+                await exec_shell("ALTER TABLE `user` ADD  `password_md5` VARBINARY(128) NOT NULL DEFAULT '' ")
             except Exception as e:
                 logger_db_converter.debug(e)
 
         try:
             for user in await self.db.user.list(fields=("id", "password_md5")):
-                if isinstance(user["password_md5"], str) and re.match(
-                    r"^[a-z0-9]{32}$", user["password_md5"]
-                ):
-                    password = (
-                        await self.db.user.get(user["id"], fields=("password",))
-                    )["password"]
+                if isinstance(user["password_md5"], str) and re.match(r"^[a-z0-9]{32}$", user["password_md5"]):
+                    password = (await self.db.user.get(user["id"], fields=("password",)))["password"]
                     await self.db.user.mod(
                         user["id"],
                         password_md5=crypto.password_hash(
@@ -661,15 +586,10 @@ class DBconverter:
         try:
             await self.db.user.list(limit=1, fields=("notepad",))
             for user in await self.db.user.list(fields=("id", "notepad")):
-                await self.db.notepad.add(
-                    dict(userid=user["id"], notepadid=1, content=user["notepad"])
-                )
+                await self.db.notepad.add(dict(userid=user["id"], notepadid=1, content=user["notepad"]))
             await _convert_user()
         except Exception as e:
-            if (
-                str(e).find("has no attribute 'notepad'") < 0
-                and str(e).find("no such column") < 0
-            ):
+            if str(e).find("has no attribute 'notepad'") < 0 and str(e).find("no such column") < 0:
                 logger_db_converter.debug(e)
                 raise e
 
@@ -679,7 +599,7 @@ class DBconverter:
             for row in await self.db.user.list(fields=("id", "cip")):
                 cip = row["cip"]
                 if len(cip) > 16:
-                    cip = bytes()
+                    cip = b""
                     await self.db.user.mod(id=row["id"], cip=cip)
                 if str.isdigit(str(cip)):
                     cip_is_num = True
@@ -725,25 +645,19 @@ class DBconverter:
                     result = []
                     for _, j in enumerate(tmp):
                         if j["repourl"].find("qiandao-today/templates") > 0:
-                            j["repourl"] = j["repourl"].replace(
-                                "qiandao-today/templates", "qd-today/templates"
-                            )
+                            j["repourl"] = j["repourl"].replace("qiandao-today/templates", "qd-today/templates")
                             pubtpls = await self.db.pubtpl.list(
                                 reponame=j["reponame"],
                                 fields=("id",),
                                 sql_session=sql_session,
                             )
                             for pubtpl in pubtpls:
-                                await self.db.pubtpl.delete(
-                                    pubtpl["id"], sql_session=sql_session
-                                )
+                                await self.db.pubtpl.delete(pubtpl["id"], sql_session=sql_session)
                         result.append(j)
 
                     await self.db.site.mod(
                         1,
-                        repos=repo["repos"].replace(
-                            "qiandao-today/templates", "qd-today/templates"
-                        ),
+                        repos=repo["repos"].replace("qiandao-today/templates", "qd-today/templates"),
                         sql_session=sql_session,
                     )
         except Exception as e:
@@ -754,9 +668,7 @@ class DBconverter:
         except Exception as e:
             logger_db_converter.debug(e)
             if config.db_type == "sqlite3":
-                await exec_shell(
-                    """ALTER TABLE `pubtpl` ADD  `commenturl` TEXT NOT NULL DEFAULT ''; """
-                )
+                await exec_shell("""ALTER TABLE `pubtpl` ADD  `commenturl` TEXT NOT NULL DEFAULT ''; """)
             else:
                 await exec_shell("""ALTER TABLE `pubtpl` ADD  `commenturl` TEXT """)
                 await exec_shell("""UPDATE `pubtpl` SET `commenturl` = '' WHERE 1=1 """)
@@ -773,12 +685,7 @@ class DBconverter:
 
         try:
             # deepcode ignore change_to_is: use "is" will cause error
-            result = await update_shell(
-                update(Tpl)
-                .where(Tpl.userid.is_(None))
-                .where(Tpl.public == 0)
-                .values(public=1)
-            )
+            result = await update_shell(update(Tpl).where(Tpl.userid.is_(None)).where(Tpl.public == 0).values(public=1))
         except Exception as e:
             logger_db_converter.debug(e)
 
@@ -825,9 +732,7 @@ class DBconverter:
                                                 exc_info=True,
                                             )
                             except Exception as e:
-                                logger_db_converter.debug(
-                                    "Convert init_env error: %s", e, exc_info=True
-                                )
+                                logger_db_converter.debug("Convert init_env error: %s", e, exc_info=True)
                         await self.db.tpl.mod(
                             tpl["id"],
                             init_env=json.dumps(init_env),
