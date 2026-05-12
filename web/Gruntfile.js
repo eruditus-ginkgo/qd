@@ -64,20 +64,6 @@ module.exports = function(grunt) {
         tasks: ['jshint:lib_test', 'nodeunit']
       }
     },
-    bower: {
-      install: {
-        options: {
-          targetDir: './static/components',
-          layout: 'byComponent',
-          copy: true,
-          install: true,
-          verbose: false,
-          cleanTargetDir: false,
-          cleanBowerDir: false,
-          bowerOptions: {}
-        }
-      }
-    }
   });
 
   // These plugins provide necessary tasks.
@@ -85,7 +71,6 @@ module.exports = function(grunt) {
   grunt.loadNpmTasks('grunt-contrib-uglify');
   grunt.loadNpmTasks('grunt-contrib-jshint');
   grunt.loadNpmTasks('grunt-contrib-watch');
-  grunt.loadNpmTasks('grunt-bower-task');
   grunt.loadNpmTasks('grunt-contrib-clean');
   // Default task.
   grunt.registerTask('default', ['jshint', 'concat', 'uglify','watch']);
