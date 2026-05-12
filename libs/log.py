@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: A76yyyy<q981331502@163.com>
 #         http://www.a76yyyy.cn
@@ -18,15 +17,15 @@ DEFAULT_LEVEL = logging.DEBUG if debug else logging.INFO
 
 
 class Log:
-    '''
-        封装后的logging
-    '''
+    """
+    封装后的logging
+    """
 
-    def __init__(self , logger=None, logger_level=DEFAULT_LEVEL, log_dir_path=None, channel_level=DEFAULT_LEVEL):
-        '''
-            指定保存日志的文件路径，日志级别，以及调用文件
-            将日志存入到指定的文件中
-        '''
+    def __init__(self, logger=None, logger_level=DEFAULT_LEVEL, log_dir_path=None, channel_level=DEFAULT_LEVEL):
+        """
+        指定保存日志的文件路径，日志级别，以及调用文件
+        将日志存入到指定的文件中
+        """
 
         # 创建一个logger
         logging.basicConfig()
@@ -56,8 +55,8 @@ class Log:
 
         if log_dir_path:
             self.logger.propagate = True
-            self.log_name = os.path.join(log_dir_path, self.log_time + '.log')
-            fh = logging.FileHandler(self.log_name, 'a', encoding='utf-8')
+            self.log_name = os.path.join(log_dir_path, self.log_time + ".log")
+            fh = logging.FileHandler(self.log_name, "a", encoding="utf-8")
             fh.setFormatter(formatter)
             self.logger.addHandler(fh)
 

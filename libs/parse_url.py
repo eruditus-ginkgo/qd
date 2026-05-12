@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: A76yyyy<q981331502@163.com>
 #         http://www.a76yyyy.cn
@@ -21,12 +20,12 @@ def parse_url(url):
     # href = f"{parsed_url.scheme}://{parsed_url.netloc}{parsed_url.path}"  # 考虑简化处理href为基本格式
 
     return {
-        'scheme': result.scheme,
-        'host': result.hostname,
-        'port': result.port or None,
-        'username': result.username,
-        'password': result.password or None,
-        'href': str(url)
+        "scheme": result.scheme,
+        "host": result.hostname,
+        "port": result.port or None,
+        "username": result.username,
+        "password": result.password or None,
+        "href": str(url),
     }
 
 

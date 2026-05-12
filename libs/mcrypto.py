@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -39,7 +38,16 @@ def password_hash(word, salt=None, iterations=config.pbkdf2_iterations):
     return umsgpack.packb([rawhash, salt, iterations])
 
 
-def aes_encrypt(word, key=config.aes_key, iv=None, output='base64', padding=True, padding_style='pkcs7', mode=AES.MODE_CBC, no_packb=False):
+def aes_encrypt(
+    word,
+    key=config.aes_key,
+    iv=None,
+    output="base64",
+    padding=True,
+    padding_style="pkcs7",
+    mode=AES.MODE_CBC,
+    no_packb=False,
+):
     if iv is None:
         iv = Crypto_random.read(16)
 
@@ -57,23 +65,32 @@ def aes_encrypt(word, key=config.aes_key, iv=None, output='base64', padding=True
     ciphertext = aes.encrypt(word)
     if no_packb:
         output = output.lower()
-        if output == 'base64':
-            return base64.encodebytes(ciphertext).decode('utf-8')
-        elif output == 'hex':
-            return b2a_hex(ciphertext).decode('utf-8')
+        if output == "base64":
+            return base64.encodebytes(ciphertext).decode("utf-8")
+        elif output == "hex":
+            return b2a_hex(ciphertext).decode("utf-8")
         return ciphertext
     return umsgpack.packb([ciphertext, iv])
 
 
-def aes_decrypt(word, key=config.aes_key, iv=None, input='base64', padding=True, padding_style='pkcs7', mode=AES.MODE_CBC, no_packb=False):
+def aes_decrypt(
+    word,
+    key=config.aes_key,
+    iv=None,
+    input="base64",
+    padding=True,
+    padding_style="pkcs7",
+    mode=AES.MODE_CBC,
+    no_packb=False,
+):
     if iv is None and not no_packb:
         word, iv = umsgpack.unpackb(word)
 
     if no_packb:
         input = input.lower()
-        if input == 'base64':
+        if input == "base64":
             word = base64.decodebytes(word)
-        elif input == 'hex':
+        elif input == "hex":
             word = a2b_hex(word)
 
     if mode in [AES.MODE_ECB, AES.MODE_CTR]:
@@ -89,22 +106,27 @@ def aes_decrypt(word, key=config.aes_key, iv=None, input='base64', padding=True,
             except umsgpack.ExtraData:  # pylint: disable=no-member
                 word = word[:-1]
     elif padding:
-        return unpad(word, AES.block_size, padding_style).decode('utf-8')
+        return unpad(word, AES.block_size, padding_style).decode("utf-8")
 
 
 DEFAULT_PASSWORD_LENGTH = 20
-ASCII_LOWERCASE = 'abcdefghijklmnopqrstuvwxyz'
-ASCII_UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ASCII_LOWERCASE = "abcdefghijklmnopqrstuvwxyz"
+ASCII_UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 ASCII_LETTERS = ASCII_LOWERCASE + ASCII_UPPERCASE
-DIGITS = '0123456789'
-DEFAULT_PASSWORD_CHARS = to_text(ASCII_LETTERS + DIGITS + ".,:-_", errors='strict')  # characters included in auto-generated passwords
+DIGITS = "0123456789"
+DEFAULT_PASSWORD_CHARS = to_text(
+    ASCII_LETTERS + DIGITS + ".,:-_", errors="strict"
+)  # characters included in auto-generated passwords
 PASSLIB_E = CRYPT_E = None
 HAS_CRYPT = PASSLIB_AVAILABLE = False
 try:
     import passlib  # type: ignore
     import passlib.hash  # type: ignore
-    from passlib.utils.handlers import HasRawSalt  # type: ignore
-    from passlib.utils.handlers import PrefixWrapper
+    from passlib.utils.handlers import (
+        HasRawSalt,  # type: ignore
+        PrefixWrapper,
+    )
+
     try:
         from passlib.utils.binary import bcrypt64  # type: ignore
     except ImportError:
@@ -115,44 +137,44 @@ except Exception as e:
 
 try:
     import Crypto
+
     HAS_CRYPT = True
 except Exception as e:
     CRYPT_E = e
 
 
 def random_password(length=DEFAULT_PASSWORD_LENGTH, chars=DEFAULT_PASSWORD_CHARS, seed=None):
-    '''Return a random password string of length containing only chars
+    """Return a random password string of length containing only chars
 
     :kwarg length: The number of characters in the new password.  Defaults to 20.
     :kwarg chars: The characters to choose from.  The default is all ascii
         letters, ascii digits, and these symbols ``.,:-_``
-    '''
+    """
     if not isinstance(chars, str):
-        raise Exception(f'{chars} ({type(chars)}) is not a text_type')
+        raise Exception(f"{chars} ({type(chars)}) is not a text_type")
 
     if seed is None:
         random_generator = random.SystemRandom()
     else:
         random_generator = random.Random(seed)
-    return ''.join(random_generator.choice(chars) for dummy in range(length))
+    return "".join(random_generator.choice(chars) for dummy in range(length))
 
 
 def random_salt(length=8):
-    """Return a text string suitable for use as a salt for the hash functions we use to encrypt passwords.
-    """
+    """Return a text string suitable for use as a salt for the hash functions we use to encrypt passwords."""
     # Note passlib salt values must be pure ascii so we can't let the user
     # configure this
-    salt_chars = string.ascii_letters + string.digits + './'
+    salt_chars = string.ascii_letters + string.digits + "./"
     return random_password(length=length, chars=salt_chars)
 
 
-class BaseHash(object):
-    algo = namedtuple('algo', ['crypt_id', 'salt_size', 'implicit_rounds', 'salt_exact', 'implicit_ident'])
+class BaseHash:
+    algo = namedtuple("algo", ["crypt_id", "salt_size", "implicit_rounds", "salt_exact", "implicit_ident"])
     algorithms = {
-        'md5_crypt': algo(crypt_id='1', salt_size=8, implicit_rounds=None, salt_exact=False, implicit_ident=None),
-        'bcrypt': algo(crypt_id='2b', salt_size=22, implicit_rounds=12, salt_exact=True, implicit_ident='2b'),
-        'sha256_crypt': algo(crypt_id='5', salt_size=16, implicit_rounds=535000, salt_exact=False, implicit_ident=None),
-        'sha512_crypt': algo(crypt_id='6', salt_size=16, implicit_rounds=656000, salt_exact=False, implicit_ident=None),
+        "md5_crypt": algo(crypt_id="1", salt_size=8, implicit_rounds=None, salt_exact=False, implicit_ident=None),
+        "bcrypt": algo(crypt_id="2b", salt_size=22, implicit_rounds=12, salt_exact=True, implicit_ident="2b"),
+        "sha256_crypt": algo(crypt_id="5", salt_size=16, implicit_rounds=535000, salt_exact=False, implicit_ident=None),
+        "sha512_crypt": algo(crypt_id="6", salt_size=16, implicit_rounds=656000, salt_exact=False, implicit_ident=None),
     }
 
     def __init__(self, algorithm):
@@ -161,12 +183,15 @@ class BaseHash(object):
 
 class CryptHash(BaseHash):
     def __init__(self, algorithm):
-        super(CryptHash, self).__init__(algorithm)
+        super().__init__(algorithm)
 
         if not HAS_CRYPT:
-            raise Exception("crypt.crypt cannot be used as the 'crypt' python library is not installed or is unusable.", orig_exc=CRYPT_E)
+            raise Exception(
+                "crypt.crypt cannot be used as the 'crypt' python library is not installed or is unusable.",
+                orig_exc=CRYPT_E,
+            )
 
-        if sys.platform.startswith('darwin'):
+        if sys.platform.startswith("darwin"):
             raise Exception("crypt.crypt not supported on Mac OS X/Darwin, install passlib python module")
 
         if algorithm not in self.algorithms:
@@ -182,9 +207,11 @@ class CryptHash(BaseHash):
     def _salt(self, salt, salt_size):
         salt_size = salt_size or self.algo_data.salt_size
         ret = salt or random_salt(salt_size)
-        if re.search(r'[^./0-9A-Za-z]', ret):
+        if re.search(r"[^./0-9A-Za-z]", ret):
             raise Exception("invalid characters in salt")
-        if (self.algo_data.salt_exact and len(ret) != self.algo_data.salt_size) or (not self.algo_data.salt_exact and len(ret) > self.algo_data.salt_size):
+        if (self.algo_data.salt_exact and len(ret) != self.algo_data.salt_size) or (
+            not self.algo_data.salt_exact and len(ret) > self.algo_data.salt_size
+        ):
             raise Exception("invalid salt size")
         return ret
 
@@ -199,7 +226,7 @@ class CryptHash(BaseHash):
     def _ident(self, ident):
         if not ident:
             return self.algo_data.crypt_id
-        if self.algorithm == 'bcrypt':
+        if self.algorithm == "bcrypt":
             return ident
         return None
 
@@ -226,7 +253,7 @@ class CryptHash(BaseHash):
         # as no password at all.
         if not result:
             raise Exception(
-                f"crypt.crypt does not support '{self.algorithm}' algorithm"  ,
+                f"crypt.crypt does not support '{self.algorithm}' algorithm",
                 orig_exc=orig_exc,
             )
 
@@ -235,10 +262,10 @@ class CryptHash(BaseHash):
 
 class PasslibHash(BaseHash):
     def __init__(self, algorithm):
-        super(PasslibHash, self).__init__(algorithm)
+        super().__init__(algorithm)
 
         if not PASSLIB_AVAILABLE:
-            raise Exception(f"passlib must be installed and usable to hash with '{algorithm}'" , orig_exc=PASSLIB_E)
+            raise Exception(f"passlib must be installed and usable to hash with '{algorithm}'", orig_exc=PASSLIB_E)
 
         try:
             self.crypt_algo = getattr(passlib.hash, algorithm)
@@ -257,20 +284,22 @@ class PasslibHash(BaseHash):
             if self.algorithm in self.algorithms:
                 return self.algorithms.get(self.algorithm).implicit_ident
             return ret
-        if self.algorithm == 'bcrypt':
+        if self.algorithm == "bcrypt":
             return ident
         return ret
 
     def _clean_salt(self, salt):
         if not salt:
             return None
-        elif issubclass(self.crypt_algo.wrapped if isinstance(self.crypt_algo, PrefixWrapper) else self.crypt_algo, HasRawSalt):
-            ret = to_bytes(salt, encoding='ascii', errors='strict')
+        elif issubclass(
+            self.crypt_algo.wrapped if isinstance(self.crypt_algo, PrefixWrapper) else self.crypt_algo, HasRawSalt
+        ):
+            ret = to_bytes(salt, encoding="ascii", errors="strict")
         else:
-            ret = to_text(salt, encoding='ascii', errors='strict')
+            ret = to_text(salt, encoding="ascii", errors="strict")
 
         # Ensure the salt has the correct padding
-        if self.algorithm == 'bcrypt':
+        if self.algorithm == "bcrypt":
             ret = bcrypt64.repair_unused(ret)
 
         return ret
@@ -292,18 +321,18 @@ class PasslibHash(BaseHash):
         # Thus create the settings dict only with set parameters.
         settings = {}
         if salt:
-            settings['salt'] = salt
+            settings["salt"] = salt
         if salt_size:
-            settings['salt_size'] = salt_size
+            settings["salt_size"] = salt_size
         if rounds:
-            settings['rounds'] = rounds
+            settings["rounds"] = rounds
         if ident:
-            settings['ident'] = ident
+            settings["ident"] = ident
 
         # starting with passlib 1.7 'using' and 'hash' should be used instead of 'encrypt'
-        if hasattr(self.crypt_algo, 'hash'):
+        if hasattr(self.crypt_algo, "hash"):
             result = self.crypt_algo.using(**settings).hash(secret)
-        elif hasattr(self.crypt_algo, 'encrypt'):
+        elif hasattr(self.crypt_algo, "encrypt"):
             result = self.crypt_algo.encrypt(secret, **settings)
         else:
             raise Exception(f"installed passlib version {passlib.__version__} not supported")
@@ -318,7 +347,7 @@ class PasslibHash(BaseHash):
         # digits so this should not traceback.  If it's not representable as such
         # we need to traceback and then block such algorithms because it may
         # impact calling code.
-        return to_text(result, errors='strict')
+        return to_text(result, errors="strict")
 
 
 def passlib_or_crypt(secret, algorithm, salt=None, salt_size=None, rounds=None, ident=None):

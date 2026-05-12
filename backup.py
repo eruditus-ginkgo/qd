@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -9,7 +8,7 @@
 import sqlite3
 
 
-class DBnew():
+class DBnew:
     def __init__(self, path):
         self.path = path
 
@@ -18,7 +17,7 @@ class DBnew():
             conn = sqlite3.connect(self.path)
             c = conn.cursor()
 
-            c.execute('''CREATE TABLE IF NOT EXISTS `user` (
+            c.execute("""CREATE TABLE IF NOT EXISTS `user` (
                 `id` INTEGER NOT NULL PRIMARY KEY AUTO_INCREMENT,
                 `email` VARCHAR(256) NOT NULL,
                 `email_verified` TINYINT NOT NULL DEFAULT 0,
@@ -128,7 +127,7 @@ class DBnew():
                 `notepadid` INTEGER NOT NULL ,
                 `content` TEXT NULL
                 );
-                ''')
+                """)
 
             # 获取数据库信息
             userid = int(userid)
@@ -136,16 +135,73 @@ class DBnew():
             #                           'mip', 'aip', 'skey', 'barkurl', 'wxpusher', 'noticeflg', 'logtime', 'status', 'notepad', 'diypusher', 'qywx_token', 'tg_token', 'dingding_token', 'qywx_webhook', 'push_batch'))
             # userkey = maindb.db.user.__getuserkey(user['env'])
             tpls = []
-            for tpl in maindb.db.tpl.list(fields=('id', 'userid', 'siteurl', 'sitename', 'banner', 'disabled', 'public', 'lock', 'fork', 'har', 'tpl', 'variables', 'interval', 'note', 'success_count', 'failed_count', 'last_success', 'ctime', 'mtime', 'atime', 'tplurl', 'updateable', '_groups', 'init_env'), limit=None):
-                if tpl['userid'] == userid:
+            for tpl in maindb.db.tpl.list(
+                fields=(
+                    "id",
+                    "userid",
+                    "siteurl",
+                    "sitename",
+                    "banner",
+                    "disabled",
+                    "public",
+                    "lock",
+                    "fork",
+                    "har",
+                    "tpl",
+                    "variables",
+                    "interval",
+                    "note",
+                    "success_count",
+                    "failed_count",
+                    "last_success",
+                    "ctime",
+                    "mtime",
+                    "atime",
+                    "tplurl",
+                    "updateable",
+                    "_groups",
+                    "init_env",
+                ),
+                limit=None,
+            ):
+                if tpl["userid"] == userid:
                     tpls.append(tpl)
             tasks = []
             tasklogs = []
-            for task in maindb.db.task.list(userid, fields=('id', 'tplid', 'userid', 'note', 'disabled', 'init_env', 'env', 'session', 'retry_count', 'retry_interval', 'last_success', 'success_count',
-                                                            'failed_count', 'last_failed', 'next', 'last_failed_count', 'ctime', 'mtime', 'ontimeflg', 'ontime', '_groups', 'pushsw', 'newontime'), limit=None):
-                if task['userid'] == userid:
+            for task in maindb.db.task.list(
+                userid,
+                fields=(
+                    "id",
+                    "tplid",
+                    "userid",
+                    "note",
+                    "disabled",
+                    "init_env",
+                    "env",
+                    "session",
+                    "retry_count",
+                    "retry_interval",
+                    "last_success",
+                    "success_count",
+                    "failed_count",
+                    "last_failed",
+                    "next",
+                    "last_failed_count",
+                    "ctime",
+                    "mtime",
+                    "ontimeflg",
+                    "ontime",
+                    "_groups",
+                    "pushsw",
+                    "newontime",
+                ),
+                limit=None,
+            ):
+                if task["userid"] == userid:
                     tasks.append(task)
-                    for tasklog in maindb.db.tasklog.list(taskid=task['id'], fields=('id', "taskid", "success", "ctime", "msg")):
+                    for tasklog in maindb.db.tasklog.list(
+                        taskid=task["id"], fields=("id", "taskid", "success", "ctime", "msg")
+                    ):
                         tasklogs.append(tasklog)
 
             c.close()

@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -14,12 +13,13 @@ from db.basedb import AlchemyMixin, BaseDB
 
 
 class Tasklog(BaseDB, AlchemyMixin):
-    '''
+    """
     task log db
 
     id, taskid, success, ctime, msg
-    '''
-    __tablename__ = 'tasklog'
+    """
+
+    __tablename__ = "tasklog"
 
     id = Column(Integer, primary_key=True)
     taskid = Column(INTEGER, nullable=False)
@@ -27,7 +27,7 @@ class Tasklog(BaseDB, AlchemyMixin):
     ctime = Column(INTEGER, nullable=False)
     msg = Column(Text)
 
-    def add(self, taskid, success, msg='', sql_session=None):
+    def add(self, taskid, success, msg="", sql_session=None):
         now = time.time()
 
         insert = dict(

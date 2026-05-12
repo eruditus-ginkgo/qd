@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 """
@@ -21,24 +20,23 @@ import signal
 import sys
 import threading
 import types
+from opcode import opmap, opname
 from types import CodeType
 
 # import multiprocessing
 import dateutil
-from opcode import opmap, opname
 
 import config
 from libs.log import Log
 
-__all__ = ['test_expr', 'safe_eval', 'const_eval']
+__all__ = ["test_expr", "safe_eval", "const_eval"]
 
 # The time module is usually already provided in the safe_eval environment
 # but some code, e.g. datetime.datetime.now() (Windows/Python 2.5.2, bug
 # lp:703841), does import time.
-_ALLOWED_MODULES = ['_strptime', 'math', 'time']
+_ALLOWED_MODULES = ["_strptime", "math", "time"]
 
-_UNSAFE_ATTRIBUTES = ['f_builtins', 'f_globals', 'f_locals', 'gi_frame', 'gi_code',
-                      'co_code', 'func_globals']
+_UNSAFE_ATTRIBUTES = ["f_builtins", "f_globals", "f_locals", "gi_frame", "gi_code", "co_code", "func_globals"]
 
 
 def to_opcodes(opnames, _opmap=opmap):  # pylint: disable=dangerous-default-value
@@ -49,99 +47,178 @@ def to_opcodes(opnames, _opmap=opmap):  # pylint: disable=dangerous-default-valu
 
 # opcodes which absolutely positively must not be usable in safe_eval,
 # explicitly subtracted from all sets of valid opcodes just in case
-_BLACKLIST = set(to_opcodes([
-    # can't provide access to accessing arbitrary modules
-    'IMPORT_STAR', 'IMPORT_NAME', 'IMPORT_FROM',
-    # could allow replacing or updating core attributes on models & al, setitem
-    # can be used to set field values
-    'STORE_ATTR', 'DELETE_ATTR',
-    # no reason to allow this
-    'STORE_GLOBAL', 'DELETE_GLOBAL',
-]))
+_BLACKLIST = set(
+    to_opcodes(
+        [
+            # can't provide access to accessing arbitrary modules
+            "IMPORT_STAR",
+            "IMPORT_NAME",
+            "IMPORT_FROM",
+            # could allow replacing or updating core attributes on models & al, setitem
+            # can be used to set field values
+            "STORE_ATTR",
+            "DELETE_ATTR",
+            # no reason to allow this
+            "STORE_GLOBAL",
+            "DELETE_GLOBAL",
+        ]
+    )
+)
 # opcodes necessary to build literal values
-_CONST_OPCODES = set(to_opcodes([
-    # stack manipulations
-    'POP_TOP', 'ROT_TWO', 'ROT_THREE', 'ROT_FOUR', 'DUP_TOP', 'DUP_TOP_TWO',
-    'LOAD_CONST',
-    'RETURN_VALUE',  # return the result of the literal/expr evaluation
-    # literal collections
-    'BUILD_LIST', 'BUILD_MAP', 'BUILD_TUPLE', 'BUILD_SET',
-    # 3.6: literal map with constant keys https://bugs.python.org/issue27140
-    'BUILD_CONST_KEY_MAP',
-    'LIST_EXTEND', 'SET_UPDATE',
-    # 3.11 replace DUP_TOP, DUP_TOP_TWO, ROT_TWO, ROT_THREE, ROT_FOUR
-    'COPY',
-    # Added in 3.11 https://docs.python.org/3.11/whatsnew/3.11.html
-    'RESUME',
-])) - _BLACKLIST
+_CONST_OPCODES = (
+    set(
+        to_opcodes(
+            [
+                # stack manipulations
+                "POP_TOP",
+                "ROT_TWO",
+                "ROT_THREE",
+                "ROT_FOUR",
+                "DUP_TOP",
+                "DUP_TOP_TWO",
+                "LOAD_CONST",
+                "RETURN_VALUE",  # return the result of the literal/expr evaluation
+                # literal collections
+                "BUILD_LIST",
+                "BUILD_MAP",
+                "BUILD_TUPLE",
+                "BUILD_SET",
+                # 3.6: literal map with constant keys https://bugs.python.org/issue27140
+                "BUILD_CONST_KEY_MAP",
+                "LIST_EXTEND",
+                "SET_UPDATE",
+                # 3.11 replace DUP_TOP, DUP_TOP_TWO, ROT_TWO, ROT_THREE, ROT_FOUR
+                "COPY",
+                # Added in 3.11 https://docs.python.org/3.11/whatsnew/3.11.html
+                "RESUME",
+            ]
+        )
+    )
+    - _BLACKLIST
+)
 
 # operations which are both binary and inplace, same order as in doc'
 _operations = [
-    'POWER', 'MULTIPLY',  # 'MATRIX_MULTIPLY', # matrix operator (3.5+)
-    'FLOOR_DIVIDE', 'TRUE_DIVIDE', 'MODULO', 'ADD',
-    'SUBTRACT', 'LSHIFT', 'RSHIFT', 'AND', 'XOR', 'OR',
+    "POWER",
+    "MULTIPLY",  # 'MATRIX_MULTIPLY', # matrix operator (3.5+)
+    "FLOOR_DIVIDE",
+    "TRUE_DIVIDE",
+    "MODULO",
+    "ADD",
+    "SUBTRACT",
+    "LSHIFT",
+    "RSHIFT",
+    "AND",
+    "XOR",
+    "OR",
 ]
 # operations on literal values
-_EXPR_OPCODES = _CONST_OPCODES.union(to_opcodes([
-    'UNARY_POSITIVE', 'UNARY_NEGATIVE', 'UNARY_NOT', 'UNARY_INVERT',
-    *('BINARY_' + op for op in _operations), 'BINARY_SUBSCR',
-    *('INPLACE_' + op for op in _operations),
-    'BUILD_SLICE',
-    # comprehensions
-    'LIST_APPEND', 'MAP_ADD', 'SET_ADD',
-    'COMPARE_OP',
-    # specialised comparisons
-    'IS_OP', 'CONTAINS_OP',
-    'DICT_MERGE', 'DICT_UPDATE',
-    # Basically used in any "generator literal"
-    'GEN_START',  # added in 3.10 but already removed from 3.11.
-    # Added in 3.11, replacing all BINARY_* and INPLACE_*
-    'BINARY_OP',
-])) - _BLACKLIST
+_EXPR_OPCODES = (
+    _CONST_OPCODES.union(
+        to_opcodes(
+            [
+                "UNARY_POSITIVE",
+                "UNARY_NEGATIVE",
+                "UNARY_NOT",
+                "UNARY_INVERT",
+                *("BINARY_" + op for op in _operations),
+                "BINARY_SUBSCR",
+                *("INPLACE_" + op for op in _operations),
+                "BUILD_SLICE",
+                # comprehensions
+                "LIST_APPEND",
+                "MAP_ADD",
+                "SET_ADD",
+                "COMPARE_OP",
+                # specialised comparisons
+                "IS_OP",
+                "CONTAINS_OP",
+                "DICT_MERGE",
+                "DICT_UPDATE",
+                # Basically used in any "generator literal"
+                "GEN_START",  # added in 3.10 but already removed from 3.11.
+                # Added in 3.11, replacing all BINARY_* and INPLACE_*
+                "BINARY_OP",
+            ]
+        )
+    )
+    - _BLACKLIST
+)
 
-_SAFE_OPCODES = _EXPR_OPCODES.union(to_opcodes([
-    'POP_BLOCK', 'POP_EXCEPT',
+_SAFE_OPCODES = (
+    _EXPR_OPCODES.union(
+        to_opcodes(
+            [
+                "POP_BLOCK",
+                "POP_EXCEPT",
+                # note: removed in 3.8
+                "SETUP_LOOP",
+                "SETUP_EXCEPT",
+                "BREAK_LOOP",
+                "CONTINUE_LOOP",
+                "EXTENDED_ARG",  # P3.6 for long jump offsets.
+                "MAKE_FUNCTION",
+                "CALL_FUNCTION",
+                "CALL_FUNCTION_KW",
+                "CALL_FUNCTION_EX",
+                # Added in P3.7 https://bugs.python.org/issue26110
+                "CALL_METHOD",
+                "LOAD_METHOD",
+                "GET_ITER",
+                "FOR_ITER",
+                "YIELD_VALUE",
+                "JUMP_FORWARD",
+                "JUMP_ABSOLUTE",
+                "JUMP_IF_FALSE_OR_POP",
+                "JUMP_IF_TRUE_OR_POP",
+                "POP_JUMP_IF_FALSE",
+                "POP_JUMP_IF_TRUE",
+                "SETUP_FINALLY",
+                "END_FINALLY",
+                # Added in 3.8 https://bugs.python.org/issue17611
+                "BEGIN_FINALLY",
+                "CALL_FINALLY",
+                "POP_FINALLY",
+                "RAISE_VARARGS",
+                "LOAD_NAME",
+                "STORE_NAME",
+                "DELETE_NAME",
+                "LOAD_ATTR",
+                "LOAD_FAST",
+                "STORE_FAST",
+                "DELETE_FAST",
+                "UNPACK_SEQUENCE",
+                "STORE_SUBSCR",
+                "LOAD_GLOBAL",
+                "RERAISE",
+                "JUMP_IF_NOT_EXC_MATCH",
+                # replacement of opcodes CALL_FUNCTION, CALL_FUNCTION_KW, CALL_METHOD
+                "PUSH_NULL",
+                "PRECALL",
+                "CALL",
+                "KW_NAMES",
+                # replacement of POP_JUMP_IF_TRUE and POP_JUMP_IF_FALSE
+                "POP_JUMP_FORWARD_IF_FALSE",
+                "POP_JUMP_FORWARD_IF_TRUE",
+                "POP_JUMP_BACKWARD_IF_FALSE",
+                "POP_JUMP_BACKWARD_IF_TRUE",
+                # replacement of JUMP_ABSOLUTE
+                "JUMP_BACKWARD",
+                # replacement of JUMP_IF_NOT_EXC_MATCH
+                "CHECK_EXC_MATCH",
+                # new opcodes
+                "RETURN_GENERATOR",
+                "PUSH_EXC_INFO",
+                "NOP",
+                "FORMAT_VALUE",
+                "BUILD_STRING",
+            ]
+        )
+    )
+    - _BLACKLIST
+)
 
-    # note: removed in 3.8
-    'SETUP_LOOP', 'SETUP_EXCEPT', 'BREAK_LOOP', 'CONTINUE_LOOP',
-
-    'EXTENDED_ARG',  # P3.6 for long jump offsets.
-    'MAKE_FUNCTION', 'CALL_FUNCTION', 'CALL_FUNCTION_KW', 'CALL_FUNCTION_EX',
-    # Added in P3.7 https://bugs.python.org/issue26110
-    'CALL_METHOD', 'LOAD_METHOD',
-
-    'GET_ITER', 'FOR_ITER', 'YIELD_VALUE',
-    'JUMP_FORWARD', 'JUMP_ABSOLUTE',
-    'JUMP_IF_FALSE_OR_POP', 'JUMP_IF_TRUE_OR_POP', 'POP_JUMP_IF_FALSE', 'POP_JUMP_IF_TRUE',
-    'SETUP_FINALLY', 'END_FINALLY',
-    # Added in 3.8 https://bugs.python.org/issue17611
-    'BEGIN_FINALLY', 'CALL_FINALLY', 'POP_FINALLY',
-
-    'RAISE_VARARGS', 'LOAD_NAME', 'STORE_NAME', 'DELETE_NAME', 'LOAD_ATTR',
-    'LOAD_FAST', 'STORE_FAST', 'DELETE_FAST', 'UNPACK_SEQUENCE',
-    'STORE_SUBSCR',
-    'LOAD_GLOBAL',
-
-    'RERAISE', 'JUMP_IF_NOT_EXC_MATCH',
-
-    # replacement of opcodes CALL_FUNCTION, CALL_FUNCTION_KW, CALL_METHOD
-    'PUSH_NULL', 'PRECALL', 'CALL', 'KW_NAMES',
-    # replacement of POP_JUMP_IF_TRUE and POP_JUMP_IF_FALSE
-    'POP_JUMP_FORWARD_IF_FALSE', 'POP_JUMP_FORWARD_IF_TRUE',
-    'POP_JUMP_BACKWARD_IF_FALSE', 'POP_JUMP_BACKWARD_IF_TRUE',
-    # replacement of JUMP_ABSOLUTE
-    'JUMP_BACKWARD',
-    # replacement of JUMP_IF_NOT_EXC_MATCH
-    'CHECK_EXC_MATCH',
-    # new opcodes
-    'RETURN_GENERATOR',
-    'PUSH_EXC_INFO',
-    'NOP',
-    'FORMAT_VALUE', 'BUILD_STRING'
-
-])) - _BLACKLIST
-
-_logger = Log('QD.Http.Fetcher').getlogger()
+_logger = Log("QD.Http.Fetcher").getlogger()
 
 '''
 class RunnableProcessing(multiprocessing.Process):
@@ -191,8 +268,9 @@ class ThreadKiller(threading.Thread):
     def run(self):
         """loop raising exception incase it's caught hopefully this breaks us far out"""
         while self.target_thread.is_alive():
-            ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_long(self.target_thread.ident),
-                                                       ctypes.py_object(self.exception_cls))
+            ctypes.pythonapi.PyThreadState_SetAsyncExc(
+                ctypes.c_long(self.target_thread.ident), ctypes.py_object(self.exception_cls)
+            )
             self.target_thread.join(self.repeat_sec)
 
 
@@ -206,12 +284,13 @@ def timeout(sec, raise_sec=1):
     >>> def my_func():
     >>>     ...
     """
+
     def decorator(func):
         @functools.wraps(func)
         def wrapped_func(*args, **kwargs):
-            err_msg = f'Function {func.__name__} timed out after {sec} seconds'
+            err_msg = f"Function {func.__name__} timed out after {sec} seconds"
 
-            if sys.platform != 'win32':
+            if sys.platform != "win32":
                 # '''
                 # 非Windows系统, 一般对signal都有全面的支持。
                 # 为了实现Timeout功能, 可以通过以下几步：
@@ -256,7 +335,7 @@ def timeout(sec, raise_sec=1):
                     try:
                         res = func(*args, **kwargs)
                     except FuncTimeoutError:
-                        _logger.debug('Function %s timed out after %s seconds', func.__name__, sec)
+                        _logger.debug("Function %s timed out after %s seconds", func.__name__, sec)
                     except Exception as e:
                         exception.append(e)
                     else:
@@ -269,7 +348,7 @@ def timeout(sec, raise_sec=1):
 
                 if thread.is_alive():
                     # a timeout thread keeps alive after join method, terminate and raise TimeoutError
-                    exc = type('TimeoutError', FuncTimeoutError.__bases__, dict(FuncTimeoutError.__dict__))
+                    exc = type("TimeoutError", FuncTimeoutError.__bases__, dict(FuncTimeoutError.__dict__))
                     thread.terminate(exception_cls=FuncTimeoutError, repeat_sec=raise_sec)
                     raise exc(err_msg)
                 elif exception:
@@ -297,20 +376,21 @@ def timeout(sec, raise_sec=1):
                 #     raise result
 
         return wrapped_func
+
     return decorator
 
 
 @timeout(config.unsafe_eval_timeout)
-def unsafe_eval(*args, **kwargs) :
+def unsafe_eval(*args, **kwargs):
     return eval(*args, **kwargs)  # pylint: disable=eval-used
 
 
 class BadCompilingInput(Exception):
-    """ The user tried to input something which might cause compiler to slow down. """
+    """The user tried to input something which might cause compiler to slow down."""
 
 
 def check_for_pow(expr):
-    """ Python evaluates power operator during the compile time if its on constants.
+    """Python evaluates power operator during the compile time if its on constants.
     You can do CPU / memory burning attack with ``2**999999999999999999999**9999999999999``.
     We mainly care about memory now, as we catch timeoutting in any case.
     We just disable pow and do not care about it.
@@ -320,7 +400,7 @@ def check_for_pow(expr):
 
 
 def assert_no_dunder_name(code_obj, expr):
-    """ assert_no_dunder_name(code_obj, expr) -> None
+    """assert_no_dunder_name(code_obj, expr) -> None
     Asserts that the code object does not refer to any "dunder name"
     (__$name__), so that safe_eval prevents access to any internal-ish Python
     attribute or method (both are loaded via LOAD_ATTR which uses a name, not a
@@ -336,11 +416,11 @@ def assert_no_dunder_name(code_obj, expr):
     """
     for name in code_obj.co_names:
         if "__" in name or name in _UNSAFE_ATTRIBUTES:
-            raise NameError(f'Access to forbidden name {name!r} ({expr!r})')
+            raise NameError(f"Access to forbidden name {name!r} ({expr!r})")
 
 
 def assert_valid_codeobj(allowed_codes, code_obj, expr):
-    """ Asserts that the provided code object validates against the bytecode
+    """Asserts that the provided code object validates against the bytecode
     and name constraints.
     Recursively validates the code objects stored in its co_consts in case
     lambdas are being created/used (lambdas generate their own separated code
@@ -361,11 +441,13 @@ def assert_valid_codeobj(allowed_codes, code_obj, expr):
     # when loading /web according to line_profiler
     code_codes = {i.opcode for i in dis.get_instructions(code_obj)}
     if not allowed_codes >= code_codes:
-        raise ValueError(f"forbidden opcode(s) in {expr!r}: {', '.join(opname[x] for x in (code_codes - allowed_codes))}")
+        raise ValueError(
+            f"forbidden opcode(s) in {expr!r}: {', '.join(opname[x] for x in (code_codes - allowed_codes))}"
+        )
 
     for const in code_obj.co_consts:
         if isinstance(const, CodeType):
-            assert_valid_codeobj(allowed_codes, const, 'lambda')
+            assert_valid_codeobj(allowed_codes, const, "lambda")
 
 
 def test_expr(expr, allowed_codes, mode="eval", filename=None):
@@ -379,7 +461,7 @@ def test_expr(expr, allowed_codes, mode="eval", filename=None):
     :type filename: string
     """
     try:
-        if mode == 'eval':
+        if mode == "eval":
             # eval() does not like leading/trailing whitespace
             expr = expr.strip()
         code_obj = compile(expr, filename or "", mode)
@@ -442,46 +524,48 @@ def _import(name, globals=None, locals=None, fromlist=None, level=-1):
 
 
 _BUILTINS = {
-    '__import__': _import,
-    'True': True,
-    'False': False,
-    'None': None,
-    'bytes': bytes,
-    'str': str,
-    'unicode': str,
-    'bool': bool,
-    'int': int,
-    'float': float,
-    'enumerate': enumerate,
-    'dict': dict,
-    'list': list,
-    'tuple': tuple,
-    'map': map,
-    'abs': abs,
-    'min': min,
-    'max': max,
-    'sum': sum,
-    'reduce': functools.reduce,
-    'filter': filter,
-    'sorted': sorted,
-    'round': round,
-    'len': len,
-    'repr': repr,
-    'set': set,
-    'all': all,
-    'any': any,
-    'ord': ord,
-    'chr': chr,
-    'divmod': divmod,
-    'isinstance': isinstance,
-    'range': range,
-    'xrange': range,
-    'zip': zip,
-    'Exception': Exception,
+    "__import__": _import,
+    "True": True,
+    "False": False,
+    "None": None,
+    "bytes": bytes,
+    "str": str,
+    "unicode": str,
+    "bool": bool,
+    "int": int,
+    "float": float,
+    "enumerate": enumerate,
+    "dict": dict,
+    "list": list,
+    "tuple": tuple,
+    "map": map,
+    "abs": abs,
+    "min": min,
+    "max": max,
+    "sum": sum,
+    "reduce": functools.reduce,
+    "filter": filter,
+    "sorted": sorted,
+    "round": round,
+    "len": len,
+    "repr": repr,
+    "set": set,
+    "all": all,
+    "any": any,
+    "ord": ord,
+    "chr": chr,
+    "divmod": divmod,
+    "isinstance": isinstance,
+    "range": range,
+    "xrange": range,
+    "zip": zip,
+    "Exception": Exception,
 }
 
 
-def safe_eval(expr, globals_dict=None, locals_dict=None, mode="eval", nocopy=False, locals_builtins=False, filename=None):
+def safe_eval(
+    expr, globals_dict=None, locals_dict=None, mode="eval", nocopy=False, locals_builtins=False, filename=None
+):
     """safe_eval(expression[, globals[, locals[, mode[, nocopy]]]]) -> result
     System-restricted Python expression evaluation
     Evaluates a string that contains an expression that mostly
@@ -504,11 +588,13 @@ def safe_eval(expr, globals_dict=None, locals_dict=None, mode="eval", nocopy=Fal
     # by taking a copy.
     if not nocopy:
         # isinstance() does not work below, we want *exactly* the dict class
-        if (globals_dict is not None and type(globals_dict) is not dict) \
-                or (locals_dict is not None and type(locals_dict) is not dict):
+        if (globals_dict is not None and type(globals_dict) is not dict) or (
+            locals_dict is not None and type(locals_dict) is not dict
+        ):
             _logger.warning(
                 "Looks like you are trying to pass a dynamic environment, "
-                "you should probably pass nocopy=True to safe_eval().")
+                "you should probably pass nocopy=True to safe_eval()."
+            )
         if globals_dict is not None:
             globals_dict = dict(globals_dict)
         if locals_dict is not None:
@@ -520,7 +606,7 @@ def safe_eval(expr, globals_dict=None, locals_dict=None, mode="eval", nocopy=Fal
     if globals_dict is None:
         globals_dict = {}
 
-    globals_dict['__builtins__'] = _BUILTINS
+    globals_dict["__builtins__"] = _BUILTINS
     if locals_builtins:
         if locals_dict is None:
             locals_dict = {}
@@ -540,11 +626,11 @@ def test_python_expr(expr, mode="eval"):
     except (SyntaxError, TypeError, ValueError) as err:
         if len(err.args) >= 2 and len(err.args[1]) >= 4:
             error = {
-                'message': err.args[0],
-                'filename': err.args[1][0],
-                'lineno': err.args[1][1],
-                'offset': err.args[1][2],
-                'error_line': err.args[1][3],
+                "message": err.args[0],
+                "filename": err.args[1][0],
+                "lineno": err.args[1][1],
+                "offset": err.args[1][2],
+                "error_line": err.args[1][3],
             }
             msg = f"{type(err).__name__} : {error['message']} at line {error['lineno']}\n{error['error_line']}"
         else:
@@ -578,7 +664,7 @@ class WrapModule:
                                     corresponding item is a submodule
         """
         # builtin modules don't have a __file__ at all
-        modfile = getattr(module, '__file__', '(built-in)')
+        modfile = getattr(module, "__file__", "(built-in)")
         self._repr = f"<wrapped {module.__name__!r} ({modfile})>"
         for attrib in attributes:
             target = getattr(module, attrib)
@@ -592,16 +678,24 @@ class WrapModule:
 
 # dateutil submodules are lazy so need to import them for them to "exist"
 
-mods = ['parser', 'relativedelta', 'rrule', 'tz']
+mods = ["parser", "relativedelta", "rrule", "tz"]
 for mod in mods:
-    __import__(f'dateutil.{mod}')
-datetime = WrapModule(__import__('datetime'), ['date', 'datetime', 'time', 'timedelta', 'timezone', 'tzinfo', 'MAXYEAR', 'MINYEAR'])
-dateutil = WrapModule(dateutil, {  # type: ignore
-    mod: getattr(dateutil, mod).__all__
-    for mod in mods
-})
-json = WrapModule(__import__('json'), ['loads', 'dumps'])
-time = WrapModule(__import__('time'), ['time', 'strptime', 'strftime', 'sleep'])
-zoneinfo = WrapModule(__import__('zoneinfo'), [
-    'ZoneInfo', 'available_timezones',
-])
+    __import__(f"dateutil.{mod}")
+datetime = WrapModule(
+    __import__("datetime"), ["date", "datetime", "time", "timedelta", "timezone", "tzinfo", "MAXYEAR", "MINYEAR"]
+)
+dateutil = WrapModule(
+    dateutil,
+    {  # type: ignore
+        mod: getattr(dateutil, mod).__all__ for mod in mods
+    },
+)
+json = WrapModule(__import__("json"), ["loads", "dumps"])
+time = WrapModule(__import__("time"), ["time", "strptime", "strftime", "sleep"])
+zoneinfo = WrapModule(
+    __import__("zoneinfo"),
+    [
+        "ZoneInfo",
+        "available_timezones",
+    ],
+)

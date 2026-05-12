@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -8,18 +7,19 @@
 
 import http.cookiejar as cookielib
 import time
-from http.cookiejar import _warn_unhandled_exception  # type:ignore
-from http.cookiejar import parse_ns_headers  # type:ignore
-from http.cookiejar import split_header_words  # type:ignore
+from http.cookiejar import (
+    _warn_unhandled_exception,  # type:ignore
+    parse_ns_headers,  # type:ignore
+    split_header_words,  # type:ignore
+)
 
-from requests.cookies import (MockRequest, MockResponse, RequestsCookieJar,
-                              get_cookie_header)
+from requests.cookies import MockRequest, MockResponse, RequestsCookieJar, get_cookie_header
 from tornado import httpclient
 
 import config
 from libs.log import Log
 
-logger_CookieJar = Log('QD.Http.CookieJar').getlogger()
+logger_CookieJar = Log("QD.Http.CookieJar").getlogger()
 
 
 def _debug(*args):
@@ -28,22 +28,31 @@ def _debug(*args):
     return logger_CookieJar.debug(*args, stacklevel=2)
 
 
-setattr(cookielib, '_debug', _debug)
+cookielib._debug = _debug
 
 
 def dump_cookie(cookie: cookielib.Cookie):
     result = {}
-    for key in ('name', 'value', 'expires', 'secure', 'port', 'domain', 'path',
-                'discard', 'comment', 'comment_url', 'rfc2109'):
+    for key in (
+        "name",
+        "value",
+        "expires",
+        "secure",
+        "port",
+        "domain",
+        "path",
+        "discard",
+        "comment",
+        "comment_url",
+        "rfc2109",
+    ):
         result[key] = getattr(cookie, key)
-    result['rest'] = cookie._rest  # type: ignore # pylint:disable=protected-access
+    result["rest"] = cookie._rest  # type: ignore # pylint:disable=protected-access
     return result
 
 
 class CookieSession(RequestsCookieJar):
-    def extract_cookies_to_jar(self,
-                               request: httpclient.HTTPRequest,
-                               response: httpclient.HTTPResponse):
+    def extract_cookies_to_jar(self, request: httpclient.HTTPRequest, response: httpclient.HTTPResponse):
         """Extract the cookies from the response into a CookieJar.
 
         :param jar: cookielib.CookieJar (not necessarily a RequestsCookieJar)
@@ -75,15 +84,16 @@ class CookieSession(RequestsCookieJar):
         rfc2965 = self._policy.rfc2965
         netscape = self._policy.netscape
 
-        if ((not rfc2965_hdrs and not ns_hdrs)
+        if (
+            (not rfc2965_hdrs and not ns_hdrs)
             or (not ns_hdrs and not rfc2965)
             or (not rfc2965_hdrs and not netscape)
-                or (not netscape and not rfc2965)):
+            or (not netscape and not rfc2965)
+        ):
             return []  # no relevant cookie headers: quick exit
 
         try:
-            cookies = self._cookies_from_attrs_set(
-                split_header_words(rfc2965_hdrs), request)
+            cookies = self._cookies_from_attrs_set(split_header_words(rfc2965_hdrs), request)
         except Exception:
             _warn_unhandled_exception()
             cookies = []
@@ -91,8 +101,7 @@ class CookieSession(RequestsCookieJar):
         if ns_hdrs and netscape:
             try:
                 # RFC 2109 and Netscape cookies
-                ns_cookies = self._cookies_from_attrs_set(
-                    parse_ns_headers(ns_hdrs), request)
+                ns_cookies = self._cookies_from_attrs_set(parse_ns_headers(ns_hdrs), request)
             except Exception:
                 _warn_unhandled_exception()
                 ns_cookies = []
@@ -112,6 +121,7 @@ class CookieSession(RequestsCookieJar):
                 def no_matching_rfc2965(ns_cookie, lookup=lookup):
                     key = ns_cookie.domain, ns_cookie.path, ns_cookie.name
                     return key not in lookup
+
                 ns_cookies = filter(no_matching_rfc2965, ns_cookies)
 
             if ns_cookies:

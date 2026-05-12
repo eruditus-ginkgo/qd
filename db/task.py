@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -7,8 +6,7 @@
 
 import time
 
-from sqlalchemy import (INTEGER, Column, Integer, LargeBinary, String, delete,
-                        select, text, update)
+from sqlalchemy import INTEGER, Column, Integer, LargeBinary, String, delete, select, text, update
 from sqlalchemy.dialects.mysql import TINYINT
 
 import config
@@ -16,12 +14,13 @@ from db.basedb import AlchemyMixin, BaseDB
 
 
 class Task(BaseDB, AlchemyMixin):
-    '''
+    """
     task db
 
     id, tplid, userid, disabled, init_env, env, session, retry_count, retry_interval, last_success, success_count, failed_count, last_failed, next, ctime, mtime
-    '''
-    __tablename__ = 'task'
+    """
+
+    __tablename__ = "task"
     id = Column(Integer, primary_key=True)
     tplid = Column(INTEGER, nullable=False)
     userid = Column(INTEGER, nullable=False)
@@ -36,7 +35,11 @@ class Task(BaseDB, AlchemyMixin):
     ontime = Column(String(256), nullable=False, server_default=text("'00:10:00'"))
     _groups = Column(String(256), nullable=False, server_default=text("'None'"))
     pushsw = Column(String(128), nullable=False, server_default=text('\'{"logen":false,"pushen":true}\''))
-    newontime = Column(String(256), nullable=False, server_default=text('\'{"sw":false,"time":"00:10:10","randsw":false,"tz1":0,"tz2":0}\''))
+    newontime = Column(
+        String(256),
+        nullable=False,
+        server_default=text('\'{"sw":false,"time":"00:10:10","randsw":false,"tz1":0,"tz2":0}\''),
+    )
     init_env = Column(LargeBinary)
     env = Column(LargeBinary)
     session = Column(LargeBinary)
@@ -63,21 +66,21 @@ class Task(BaseDB, AlchemyMixin):
             next=None,
             ctime=now,
             mtime=now,
-            ontime='00:10',
+            ontime="00:10",
             ontimeflg=0,
         )
         return self._insert(Task(**insert), sql_session=sql_session)
 
     def mod(self, id, sql_session=None, **kwargs):
-        assert id, 'need id'
-        assert 'id' not in kwargs, 'id not modifiable'
-        assert 'ctime' not in kwargs, 'ctime not modifiable'
+        assert id, "need id"
+        assert "id" not in kwargs, "id not modifiable"
+        assert "ctime" not in kwargs, "ctime not modifiable"
 
-        kwargs['mtime'] = time.time()
+        kwargs["mtime"] = time.time()
         return self._update(update(Task).where(Task.id == id).values(**kwargs), sql_session=sql_session)
 
     async def get(self, id, fields=None, one_or_none=False, first=True, to_dict=True, sql_session=None):
-        assert id, 'need id'
+        assert id, "need id"
         if fields is None:
             _fields = Task
         else:
@@ -90,7 +93,9 @@ class Task(BaseDB, AlchemyMixin):
             return self.to_dict(result, fields)
         return result
 
-    async def list(self, userid=None, fields=None, limit=1000, to_dict=True, scan=False, scan_time=None, sql_session=None, **kwargs):
+    async def list(
+        self, userid=None, fields=None, limit=1000, to_dict=True, scan=False, scan_time=None, sql_session=None, **kwargs
+    ):
         if fields is None:
             _fields = Task
         else:

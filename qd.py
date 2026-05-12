@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -71,11 +70,7 @@ if __name__ == "__main__":
         except Exception as e:
             logger_qd.error(e, exc_info=config.traceback_print)
             usage()
-    if (
-        "variables" not in env
-        or not isinstance(env["variables"], dict)
-        or "session" not in env
-    ):
+    if "variables" not in env or not isinstance(env["variables"], dict) or "session" not in env:
         env = {
             "variables": env,
             "session": [],
@@ -105,9 +100,7 @@ if __name__ == "__main__":
     # do fetch
     ioloop = asyncio.new_event_loop()
     asyncio.set_event_loop(ioloop)
-    result: asyncio.Task = asyncio.ensure_future(
-        Fetcher().do_fetch(tpl, env), loop=ioloop
-    )
+    result: asyncio.Task = asyncio.ensure_future(Fetcher().do_fetch(tpl, env), loop=ioloop)
     logger_qd.info("QD start to do fetch: %s", tpl_file)
     ioloop.run_until_complete(result)
     ioloop.stop()

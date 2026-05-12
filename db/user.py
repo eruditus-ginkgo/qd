@@ -1,4 +1,3 @@
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -11,8 +10,7 @@ import time
 
 import umsgpack
 from Crypto.Hash import MD5
-from sqlalchemy import (VARBINARY, Column, Integer, String, delete, select,
-                        text, update)
+from sqlalchemy import VARBINARY, Column, Integer, String, delete, select, text, update
 from sqlalchemy.dialects.mysql import INTEGER, TINYINT
 
 from db.basedb import AlchemyMixin, BaseDB, config
@@ -21,12 +19,13 @@ from libs import utils
 
 
 class User(BaseDB, AlchemyMixin):
-    '''
+    """
     User DB
 
     id, email, email_verified, password, userkey, nickname, role, ctime, mtime, atime, cip, mip, aip
-    '''
-    __tablename__ = 'user'
+    """
+
+    __tablename__ = "user"
 
     id = Column(Integer, primary_key=True)
     email = Column(String(256), nullable=False, unique=True, index=True)
@@ -44,7 +43,11 @@ class User(BaseDB, AlchemyMixin):
     barkurl = Column(String(128), nullable=False, server_default=text("''"))
     wxpusher = Column(String(128), nullable=False, server_default=text("''"))
     noticeflg = Column(INTEGER, nullable=False, server_default=text("'1'"))
-    logtime = Column(String(1024), nullable=False, server_default=text('\'{"en":false,"time":"20:00:00","ts":0,"schanEn":false,"WXPEn":false}\''))
+    logtime = Column(
+        String(1024),
+        nullable=False,
+        server_default=text('\'{"en":false,"time":"20:00:00","ts":0,"schanEn":false,"WXPEn":false}\''),
+    )
     status = Column(String(1024), nullable=False, server_default=text("'Enable'"))
     diypusher = Column(String(1024), nullable=False, server_default=text("''"))
     qywx_token = Column(String(1024), nullable=False, server_default=text("''"))
@@ -70,13 +73,13 @@ class User(BaseDB, AlchemyMixin):
     @staticmethod
     def check_nickname(nickname):
         if isinstance(nickname, str):
-            nickname = nickname.encode('utf8')
+            nickname = nickname.encode("utf8")
         return len(nickname) < 64
 
     async def add(self, email, password, ip, sql_session=None):
-        user = await self.get(email=email, fields=('id',), sql_session=sql_session)
+        user = await self.get(email=email, fields=("id",), sql_session=sql_session)
         if user is not None:
-            raise self.DeplicateUser('duplicate username')
+            raise self.DeplicateUser("duplicate username")
 
         now = time.time()
         if isinstance(ip, str):
@@ -85,7 +88,7 @@ class User(BaseDB, AlchemyMixin):
         userkey = umsgpack.unpackb(crypto.password_hash(password))[0]
 
         hash = MD5.new()
-        hash.update(password.encode('utf-8'))
+        hash.update(password.encode("utf-8"))
         password_hash = crypto.password_hash(password)
         password_md5_hash = crypto.password_hash(hash.hexdigest(), password_hash)
 
@@ -108,46 +111,48 @@ class User(BaseDB, AlchemyMixin):
         return
 
     async def challenge(self, email, password, sql_session=None):
-        user = await self.get(email=email, fields=('id', 'password'), sql_session=sql_session)
+        user = await self.get(email=email, fields=("id", "password"), sql_session=sql_session)
         if user is None:
             return False
-        password_hash = await self.decrypt(user['id'], user['password'], sql_session=sql_session)
+        password_hash = await self.decrypt(user["id"], user["password"], sql_session=sql_session)
         if password_hash == crypto.password_hash(password, password_hash):
             return True
 
         return False
 
     async def challenge_md5(self, email, password_md5, sql_session=None):
-        user = await self.get(email=email, fields=('id', 'password', 'password_md5'), sql_session=sql_session)
+        user = await self.get(email=email, fields=("id", "password", "password_md5"), sql_session=sql_session)
         if user is None:
             return False
         else:
-            if user['password_md5'] == '':
+            if user["password_md5"] == "":
                 pass
             else:
-                password_hash = await self.decrypt(user['id'], user['password'], sql_session=sql_session)
-                if crypto.password_hash(password_md5, password_hash) == user['password_md5']:
+                password_hash = await self.decrypt(user["id"], user["password"], sql_session=sql_session)
+                if crypto.password_hash(password_md5, password_hash) == user["password_md5"]:
                     return True
         return False
 
     async def mod(self, id, sql_session=None, **kwargs):
-        assert 'id' not in kwargs, 'id not modifiable'
-        assert 'email' not in kwargs, 'email not modifiable'
-        assert 'userkey' not in kwargs, 'userkey not modifiable'
+        assert "id" not in kwargs, "id not modifiable"
+        assert "email" not in kwargs, "email not modifiable"
+        assert "userkey" not in kwargs, "userkey not modifiable"
 
-        if 'password' in kwargs:
-            kwargs['password'] = await self.encrypt(id, crypto.password_hash(kwargs['password']), sql_session=sql_session)
+        if "password" in kwargs:
+            kwargs["password"] = await self.encrypt(
+                id, crypto.password_hash(kwargs["password"]), sql_session=sql_session
+            )
 
-        if 'token' in kwargs:
-            kwargs['token'] = await self.encrypt(id, crypto.password_hash(kwargs['token']), sql_session=sql_session)
+        if "token" in kwargs:
+            kwargs["token"] = await self.encrypt(id, crypto.password_hash(kwargs["token"]), sql_session=sql_session)
 
         result = await self._update(update(User).where(User.id == id).values(**kwargs), sql_session=sql_session)
         return result
 
     # @utils.method_cache
     async def __getuserkey(self, id, sql_session=None):
-        row = await self.get(id=id, fields=('userkey',), sql_session=sql_session)
-        return crypto.aes_decrypt(row['userkey'])
+        row = await self.get(id=id, fields=("userkey",), sql_session=sql_session)
+        return crypto.aes_decrypt(row["userkey"])
 
     async def encrypt(self, id, data, sql_session=None):
         if id:
@@ -158,7 +163,7 @@ class User(BaseDB, AlchemyMixin):
         try:
             return crypto.aes_encrypt(data, userkey)
         except Exception as exc:
-            raise self.UserDBException('encrypt error') from exc
+            raise self.UserDBException("encrypt error") from exc
 
     async def decrypt(self, id, data, sql_session=None):
         if id:
@@ -171,13 +176,15 @@ class User(BaseDB, AlchemyMixin):
                 old = {}
                 for key, value in tmp.items():
                     if isinstance(key, bytes):
-                        key = key.decode('utf-8')
+                        key = key.decode("utf-8")
                     old[key] = value
             return old
         except Exception as exc:
-            raise self.UserDBException('decrypt error') from exc
+            raise self.UserDBException("decrypt error") from exc
 
-    async def get(self, id=None, email=None, fields=None, one_or_none=False, first=True, to_dict=True, sql_session=None):
+    async def get(
+        self, id=None, email=None, fields=None, one_or_none=False, first=True, to_dict=True, sql_session=None
+    ):
         if fields is None:
             _fields = User
         else:
@@ -188,7 +195,7 @@ class User(BaseDB, AlchemyMixin):
         elif email:
             smtm = select(_fields).where(User.email == email)
         else:
-            raise self.UserDBException('get user need id or email')
+            raise self.UserDBException("get user need id or email")
 
         result = await self._get(smtm, one_or_none=one_or_none, first=first, sql_session=sql_session)
         if to_dict and result is not None:
@@ -218,7 +225,7 @@ class User(BaseDB, AlchemyMixin):
         return self._delete(delete(User).where(User.id == id), sql_session=sql_session)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import asyncio
 
     async def test():
@@ -226,28 +233,29 @@ if __name__ == '__main__':
         try:
             async with user.session as sql_session:
                 async with sql_session.begin():
-                    await user.add('admin1@localhost', 'admin', '127.0.0.1', sql_session=sql_session)
-            await user.add('admin2@localhost', 'admin', '127.0.0.1')
+                    await user.add("admin1@localhost", "admin", "127.0.0.1", sql_session=sql_session)
+            await user.add("admin2@localhost", "admin", "127.0.0.1")
         except User.DeplicateUser as e:
             print(e)
-        await user.get(email='admin1@localhost')
-        user1 = await user.get(email='admin1@localhost')
-        user2 = await user.get(email='admin2@localhost', fields=('id',))
-        print('user1: ', user1)
-        print('user2: ', user2)
+        await user.get(email="admin1@localhost")
+        user1 = await user.get(email="admin1@localhost")
+        user2 = await user.get(email="admin2@localhost", fields=("id",))
+        print("user1: ", user1)
+        print("user2: ", user2)
 
-        user1_list = await user.list(email='admin1@localhost')
-        user2_list = await user.list(email='admin2@localhost', fields=('id', 'email', 'password'))
-        print('user1_list: ', user1_list)
-        print('user2_list: ', user2_list)
+        user1_list = await user.list(email="admin1@localhost")
+        user2_list = await user.list(email="admin2@localhost", fields=("id", "email", "password"))
+        print("user1_list: ", user1_list)
+        print("user2_list: ", user2_list)
 
-        await user.mod(user1['id'], password='admin1')
-        user1 = await user.get(email='admin1@localhost')
-        print('user1 after mod : ', user1)
+        await user.mod(user1["id"], password="admin1")
+        user1 = await user.get(email="admin1@localhost")
+        print("user1 after mod : ", user1)
 
-        await user.delete(user1['id'])
-        await user.delete(user2['id'])
+        await user.delete(user1["id"])
+        await user.delete(user2["id"])
         return
+
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     task = asyncio.ensure_future(test(), loop=loop)

@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -68,9 +67,7 @@ class TaskNewHandler(BaseHandler):
 
             _groups = []
             if user:
-                for task in await self.db.task.list(
-                    user["id"], fields=("_groups",), limit=None
-                ):
+                for task in await self.db.task.list(user["id"], fields=("_groups",), limit=None):
                     if not isinstance(task["_groups"], str):
                         task["_groups"] = str(task["_groups"])
                     temp = task["_groups"]
@@ -108,9 +105,7 @@ class TaskNewHandler(BaseHandler):
 
         async with self.db.transaction() as sql_session:
             tpl = self.check_permission(
-                await self.db.tpl.get(
-                    tplid, fields=("id", "userid", "interval"), sql_session=sql_session
-                )
+                await self.db.tpl.get(tplid, fields=("id", "userid", "interval"), sql_session=sql_session)
             )
             envs = {}
             for key in self.request.body_arguments:
@@ -146,12 +141,8 @@ class TaskNewHandler(BaseHandler):
                             target_group = "None"
             retry_interval_modified = True
             if not taskid:
-                env = await self.db.user.encrypt(
-                    user["id"], env, sql_session=sql_session
-                )
-                taskid = await self.db.task.add(
-                    tplid, user["id"], env, sql_session=sql_session
-                )
+                env = await self.db.user.encrypt(user["id"], env, sql_session=sql_session)
+                taskid = await self.db.task.add(tplid, user["id"], env, sql_session=sql_session)
 
                 if tested:
                     await self.db.task.mod(
@@ -181,13 +172,9 @@ class TaskNewHandler(BaseHandler):
                 ):
                     retry_interval_modified = False
 
-                init_env = await self.db.user.decrypt(
-                    user["id"], task["init_env"], sql_session=sql_session
-                )
+                init_env = await self.db.user.decrypt(user["id"], task["init_env"], sql_session=sql_session)
                 init_env.update(env)
-                init_env = await self.db.user.encrypt(
-                    user["id"], init_env, sql_session=sql_session
-                )
+                init_env = await self.db.user.encrypt(user["id"], init_env, sql_session=sql_session)
                 await self.db.task.mod(
                     taskid,
                     init_env=init_env,
@@ -198,24 +185,16 @@ class TaskNewHandler(BaseHandler):
                 )
 
             if "New_group" in envs:
-                await self.db.task.mod(
-                    taskid, _groups=target_group, sql_session=sql_session
-                )
+                await self.db.task.mod(taskid, _groups=target_group, sql_session=sql_session)
 
             if isinstance(retry_count, int) and -1 <= retry_count:
-                await self.db.task.mod(
-                    taskid, retry_count=retry_count, sql_session=sql_session
-                )
+                await self.db.task.mod(taskid, retry_count=retry_count, sql_session=sql_session)
 
             if retry_interval_modified:
                 if retry_interval:
-                    await self.db.task.mod(
-                        taskid, retry_interval=retry_interval, sql_session=sql_session
-                    )
+                    await self.db.task.mod(taskid, retry_interval=retry_interval, sql_session=sql_session)
                 else:
-                    await self.db.task.mod(
-                        taskid, retry_interval=None, sql_session=sql_session
-                    )
+                    await self.db.task.mod(taskid, retry_interval=None, sql_session=sql_session)
 
         self.redirect("/my/")
 
@@ -340,9 +319,7 @@ class TaskRunHandler(BaseHandler):
                 sql_session=sql_session,
             )
             env = dict(
-                variables=await self.db.user.decrypt(
-                    task["userid"], task["init_env"], sql_session=sql_session
-                ),
+                variables=await self.db.user.decrypt(task["userid"], task["init_env"], sql_session=sql_session),
                 session=[],
             )
 
@@ -384,9 +361,7 @@ class TaskRunHandler(BaseHandler):
                 title = f"QD任务 {tpl['sitename']}-{task['note']} 失败"
                 logtmp = f"{t} \\r\\n日志：{e}"
 
-                await self.db.tasklog.add(
-                    task["id"], success=False, msg=str(e), sql_session=sql_session
-                )
+                await self.db.tasklog.add(task["id"], success=False, msg=str(e), sql_session=sql_session)
                 await self.db.task.mod(
                     task["id"],
                     last_failed=time.time(),
@@ -400,9 +375,7 @@ class TaskRunHandler(BaseHandler):
                         % logtmp.replace("\\r\\n", "<br>")
                     )
                 except StreamClosedError as e:
-                    logger_web_handler.error(
-                        "stream closed error: %s", e, exc_info=config.traceback_print
-                    )
+                    logger_web_handler.error("stream closed error: %s", e, exc_info=config.traceback_print)
 
                 await pushertool.pusher(user["id"], pushsw, 0x4, title, logtmp)
                 return
@@ -418,14 +391,10 @@ class TaskRunHandler(BaseHandler):
                     newontime["mode"] = "ontime"
 
                 if newontime["mode"] == "ontime":
-                    newontime["date"] = (
-                        datetime.datetime.now() + datetime.timedelta(days=1)
-                    ).strftime("%Y-%m-%d")
+                    newontime["date"] = (datetime.datetime.now() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
                 next_time = caltool.cal_next_ts(newontime)["ts"]
             else:
-                next_time = time.time() + (
-                    tpl["interval"] if tpl["interval"] else 24 * 60 * 60
-                )
+                next_time = time.time() + (tpl["interval"] if tpl["interval"] else 24 * 60 * 60)
 
             await self.db.task.mod(
                 task["id"],
@@ -450,20 +419,10 @@ class TaskRunHandler(BaseHandler):
                     % logtmp.replace("\\r\\n", "<br>")
                 )
             except StreamClosedError as e:
-                logger_web_handler.error(
-                    "stream closed error: %s", e, exc_info=config.traceback_print
-                )
+                logger_web_handler.error("stream closed error: %s", e, exc_info=config.traceback_print)
 
-            log_day = int(
-                (
-                    await self.db.site.get(
-                        1, fields=("logDay",), sql_session=sql_session
-                    )
-                )["logDay"]
-            )
-            for log in await self.db.tasklog.list(
-                taskid=taskid, fields=("id", "ctime"), sql_session=sql_session
-            ):
+            log_day = int((await self.db.site.get(1, fields=("logDay",), sql_session=sql_session))["logDay"])
+            for log in await self.db.tasklog.list(taskid=taskid, fields=("id", "ctime"), sql_session=sql_session):
                 if (time.time() - log["ctime"]) > (log_day * 24 * 60 * 60):
                     await self.db.tasklog.delete(log["id"], sql_session=sql_session)
         await pushertool.pusher(user["id"], pushsw, 0x8, title, logtmp)
@@ -474,13 +433,9 @@ class TaskLogHandler(BaseHandler):
     @authenticated
     async def get(self, taskid):
         # user = self.current_user
-        task = self.check_permission(
-            await self.db.task.get(taskid, fields=("id", "tplid", "userid", "disabled"))
-        )
+        task = self.check_permission(await self.db.task.get(taskid, fields=("id", "tplid", "userid", "disabled")))
 
-        tasklog = await self.db.tasklog.list(
-            taskid=taskid, fields=("success", "ctime", "msg")
-        )
+        tasklog = await self.db.tasklog.list(taskid=taskid, fields=("success", "ctime", "msg"))
 
         await self.render("tasklog.html", task=task, tasklog=tasklog)
 
@@ -492,17 +447,13 @@ class TotalLogHandler(BaseHandler):
         days = int(days)
         user = self.current_user
         if userid == str(user["id"]):
-            for task in await self.db.task.list(
-                userid, fields=("id", "tplid", "note"), limit=None
-            ):
+            for task in await self.db.task.list(userid, fields=("id", "tplid", "note"), limit=None):
                 tpl = await self.db.tpl.get(
                     task["tplid"],
                     fields=("id", "userid", "sitename", "siteurl", "banner", "note"),
                 )
                 task["tpl"] = tpl
-                for log in await self.db.tasklog.list(
-                    taskid=task["id"], fields=("id", "success", "ctime", "msg")
-                ):
+                for log in await self.db.tasklog.list(taskid=task["id"], fields=("id", "success", "ctime", "msg")):
                     if (time.time() - log["ctime"]) <= (days * 24 * 60 * 60):
                         task["log"] = log
                         tasks.append(task.copy())
@@ -518,11 +469,7 @@ class TaskLogDelHandler(BaseHandler):
     async def get(self, taskid):
         # user = self.current_user
         async with self.db.transaction() as sql_session:
-            self.check_permission(
-                await self.db.task.get(
-                    taskid, fields=("userid",), sql_session=sql_session
-                )
-            )
+            self.check_permission(await self.db.task.get(taskid, fields=("userid",), sql_session=sql_session))
             tasklog = await self.db.tasklog.list(
                 taskid=taskid,
                 fields=("id", "success", "ctime", "msg"),
@@ -535,9 +482,7 @@ class TaskLogDelHandler(BaseHandler):
                 fields=("id", "success", "ctime", "msg"),
                 sql_session=sql_session,
             )
-            await self.db.task.mod(
-                taskid, success_count=0, failed_count=0, sql_session=sql_session
-            )
+            await self.db.task.mod(taskid, success_count=0, failed_count=0, sql_session=sql_session)
 
         self.redirect(f"/task/{int(taskid)}/log")
         return
@@ -577,11 +522,7 @@ class TaskLogSuccessDelHandler(BaseHandler):
     async def get(self, taskid):
         # user = self.current_user
         async with self.db.transaction() as sql_session:
-            self.check_permission(
-                await self.db.task.get(
-                    taskid, fields=("userid",), sql_session=sql_session
-                )
-            )
+            self.check_permission(await self.db.task.get(taskid, fields=("userid",), sql_session=sql_session))
             tasklog = await self.db.tasklog.list(
                 taskid=taskid,
                 fields=("id", "success", "ctime", "msg"),
@@ -606,11 +547,7 @@ class TaskLogFailDelHandler(BaseHandler):
     async def get(self, taskid):
         # user = self.current_user
         async with self.db.transaction() as sql_session:
-            self.check_permission(
-                await self.db.task.get(
-                    taskid, fields=("userid",), sql_session=sql_session
-                )
-            )
+            self.check_permission(await self.db.task.get(taskid, fields=("userid",), sql_session=sql_session))
             tasklog = await self.db.tasklog.list(
                 taskid=taskid,
                 fields=("id", "success", "ctime", "msg"),
@@ -636,14 +573,10 @@ class TaskDelHandler(BaseHandler):
         # user = self.current_user
         async with self.db.transaction() as sql_session:
             self.check_permission(
-                await self.db.task.get(
-                    taskid, fields=("userid",), sql_session=sql_session
-                ),
+                await self.db.task.get(taskid, fields=("userid",), sql_session=sql_session),
                 "w",
             )
-            logs = await self.db.tasklog.list(
-                taskid=taskid, fields=("id",), sql_session=sql_session
-            )
+            logs = await self.db.tasklog.list(taskid=taskid, fields=("id",), sql_session=sql_session)
             for log in logs:
                 await self.db.tasklog.delete(log["id"], sql_session=sql_session)
             await self.db.task.delete(taskid, sql_session=sql_session)
@@ -657,9 +590,7 @@ class TaskDisableHandler(BaseHandler):
         # user = self.current_user
         async with self.db.transaction() as sql_session:
             self.check_permission(
-                await self.db.task.get(
-                    taskid, fields=("userid",), sql_session=sql_session
-                ),
+                await self.db.task.get(taskid, fields=("userid",), sql_session=sql_session),
                 "w",
             )
             # logs = await self.db.tasklog.list(taskid=taskid, fields=('id',), sql_session=sql_session)
@@ -697,9 +628,7 @@ class TaskSetTimeHandler(BaseHandler):
             ontime = newontime
         today_date = time.strftime("%Y-%m-%d", time.localtime())
 
-        await self.render(
-            "task_setTime.html", task=task, ontime=ontime, today_date=today_date
-        )
+        await self.render("task_setTime.html", task=task, ontime=ontime, today_date=today_date)
 
     @authenticated
     async def post(self, taskid):
@@ -735,16 +664,10 @@ class TaskSetTimeHandler(BaseHandler):
                         raise Exception(tmp["r"])
                 else:
                     tmp = json.loads(
-                        (
-                            await self.db.task.get(
-                                taskid, fields=("newontime",), sql_session=sql_session
-                            )
-                        )["newontime"]
+                        (await self.db.task.get(taskid, fields=("newontime",), sql_session=sql_session))["newontime"]
                     )
                     tmp["sw"] = False
-                    await self.db.task.mod(
-                        taskid, newontime=json.dumps(tmp), sql_session=sql_session
-                    )
+                    await self.db.task.mod(taskid, newontime=json.dumps(tmp), sql_session=sql_session)
 
         except Exception as e:
             logger_web_handler.error(
@@ -753,14 +676,10 @@ class TaskSetTimeHandler(BaseHandler):
                 str(e).replace("\\r\\n", "\r\n"),
                 exc_info=config.traceback_print,
             )
-            await self.render(
-                "utils_run_result.html", log=str(e), title="设置失败", flg="danger"
-            )
+            await self.render("utils_run_result.html", log=str(e), title="设置失败", flg="danger")
             return
 
-        await self.render(
-            "utils_run_result.html", log=log, title="设置成功", flg="success"
-        )
+        await self.render("utils_run_result.html", log=log, title="设置成功", flg="success")
         return
 
 
@@ -770,18 +689,14 @@ class TaskGroupHandler(BaseHandler):
         user = self.current_user
         group_now = (await self.db.task.get(taskid, fields=("_groups",)))["_groups"]
         _groups = []
-        for task in await self.db.task.list(
-            user["id"], fields=("_groups",), limit=None
-        ):
+        for task in await self.db.task.list(user["id"], fields=("_groups",), limit=None):
             if not isinstance(task["_groups"], str):
                 task["_groups"] = str(task["_groups"])
             temp = task["_groups"]
             if temp not in _groups:
                 _groups.append(temp)
 
-        await self.render(
-            "task_setgroup.html", taskid=taskid, _groups=_groups, groupNow=group_now
-        )
+        await self.render("task_setgroup.html", taskid=taskid, _groups=_groups, groupNow=group_now)
 
     @authenticated
     async def post(self, taskid):
@@ -795,9 +710,7 @@ class TaskGroupHandler(BaseHandler):
         else:
             for key, value in envs.items():
                 if value[0] == "on":
-                    target_group = escape_decode(key.strip()[2:-1], "hex-escape")[
-                        0
-                    ].decode("utf-8")
+                    target_group = escape_decode(key.strip()[2:-1], "hex-escape")[0].decode("utf-8")
                     break
                 else:
                     target_group = "None"
@@ -832,26 +745,18 @@ class TasksDelHandler(BaseHandler):
                                 ),
                                 "w",
                             )
-                            logs = await self.db.tasklog.list(
-                                taskid=taskid, fields=("id",), sql_session=sql_session
-                            )
+                            logs = await self.db.tasklog.list(taskid=taskid, fields=("id",), sql_session=sql_session)
                             for log in logs:
-                                await self.db.tasklog.delete(
-                                    log["id"], sql_session=sql_session
-                                )
+                                await self.db.tasklog.delete(log["id"], sql_session=sql_session)
                             await self.db.task.delete(taskid, sql_session=sql_session)
                     elif body_arguments["func"][0] == "setGroup":
                         new_group = body_arguments["groupValue"][0].strip()
                         if new_group == "":
                             new_group = "None"
                         for taskid in taskids:
-                            await self.db.task.mod(
-                                taskid, groups=new_group, sql_session=sql_session
-                            )
+                            await self.db.task.mod(taskid, groups=new_group, sql_session=sql_session)
 
-                await self.finish(
-                    '<h1 class="alert alert-success text-center">操作成功</h1>'
-                )
+                await self.finish('<h1 class="alert alert-success text-center">操作成功</h1>')
             raise Exception("taskids not found!")
         except Exception as e:
             logger_web_handler.error(
@@ -869,9 +774,7 @@ class GetGroupHandler(BaseHandler):
     async def get(self, taskid):  # pylint: disable=unused-argument
         user = self.current_user
         _groups = {}
-        for task in await self.db.task.list(
-            user["id"], fields=("_groups",), limit=None
-        ):
+        for task in await self.db.task.list(user["id"], fields=("_groups",), limit=None):
             _groups[task["_groups"]] = ""
 
         self.write(json.dumps(_groups, ensure_ascii=False, indent=4))

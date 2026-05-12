@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -14,12 +13,13 @@ from db.basedb import AlchemyMixin, BaseDB
 
 
 class PushRequest(BaseDB, AlchemyMixin):
-    '''
+    """
     push request db
 
     id, from_tplid, from_userid, to_tplid, to_userid, status, msg, ctime, mtime, atime
-    '''
-    __tablename__ = 'push_request'
+    """
+
+    __tablename__ = "push_request"
 
     id = Column(Integer, primary_key=True)
     from_tplid = Column(INTEGER, nullable=False)
@@ -37,10 +37,10 @@ class PushRequest(BaseDB, AlchemyMixin):
     REFUSE = 2
     ACCEPT = 3
 
-    class NOTSET(object):
+    class NOTSET:
         pass
 
-    def add(self, from_tplid, from_userid, to_tplid, to_userid, msg='', sql_session=None):
+    def add(self, from_tplid, from_userid, to_tplid, to_userid, msg="", sql_session=None):
         now = time.time()
 
         insert = dict(
@@ -57,14 +57,14 @@ class PushRequest(BaseDB, AlchemyMixin):
         return self._insert(PushRequest(**insert), sql_session=sql_session)
 
     def mod(self, id, sql_session=None, **kwargs):
-        for each in ('id', 'from_tplid', 'from_userid', 'to_userid', 'ctime'):
-            assert each not in kwargs, f'{each} not modifiable'
+        for each in ("id", "from_tplid", "from_userid", "to_userid", "ctime"):
+            assert each not in kwargs, f"{each} not modifiable"
 
-        kwargs['mtime'] = time.time()
+        kwargs["mtime"] = time.time()
         return self._update(update(PushRequest).where(PushRequest.id == id).values(**kwargs), sql_session=sql_session)
 
     async def get(self, id, fields=None, one_or_none=False, first=True, to_dict=True, sql_session=None):
-        assert id, 'need id'
+        assert id, "need id"
         if fields is None:
             _fields = PushRequest
         else:

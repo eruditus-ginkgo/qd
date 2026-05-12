@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -7,20 +6,20 @@
 
 import time
 
-from sqlalchemy import (INTEGER, Column, Integer, String, Text, delete, select,
-                        text, update)
+from sqlalchemy import INTEGER, Column, Integer, String, Text, delete, select, text, update
 from sqlalchemy.dialects.mysql import MEDIUMBLOB, TINYINT
 
 from db.basedb import AlchemyMixin, BaseDB
 
 
 class Tpl(BaseDB, AlchemyMixin):
-    '''
+    """
     tpl db
 
     id, userid, siteurl, sitename, banner, disabled, public, fork, har, tpl, variables, interval, note, ctime, mtime, atime, last_success
-    '''
-    __tablename__ = 'tpl'
+    """
+
+    __tablename__ = "tpl"
 
     id = Column(Integer, primary_key=True)
     disabled = Column(TINYINT(1), nullable=False, server_default=text("'0'"))
@@ -74,7 +73,7 @@ class Tpl(BaseDB, AlchemyMixin):
         return self._update(update(Tpl).where(Tpl.id == id).values(**kwargs), sql_session=sql_session)
 
     async def get(self, id, fields=None, one_or_none=False, first=True, to_dict=True, sql_session=None):
-        assert id, 'need id'
+        assert id, "need id"
         if fields is None:
             _fields = Tpl
         else:
@@ -88,13 +87,19 @@ class Tpl(BaseDB, AlchemyMixin):
         return result
 
     async def incr_success(self, id, sql_session=None):
-        result = await self._execute(text('UPDATE tpl SET success_count=success_count+1, last_success=:last_success WHERE id=:id').
-                                     bindparams(id=int(id), last_success=int(time.time())), sql_session=sql_session)
+        result = await self._execute(
+            text("UPDATE tpl SET success_count=success_count+1, last_success=:last_success WHERE id=:id").bindparams(
+                id=int(id), last_success=int(time.time())
+            ),
+            sql_session=sql_session,
+        )
         return result.rowcount
 
     async def incr_failed(self, id, sql_session=None):
-        result = await self._execute(text('UPDATE tpl SET failed_count=failed_count+1 WHERE id=:id').
-                                     bindparams(id=int(id)), sql_session=sql_session)
+        result = await self._execute(
+            text("UPDATE tpl SET failed_count=failed_count+1 WHERE id=:id").bindparams(id=int(id)),
+            sql_session=sql_session,
+        )
         return result.rowcount
 
     async def list(self, fields=None, limit=None, to_dict=True, sql_session=None, **kwargs):

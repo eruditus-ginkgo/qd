@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<i@binux.me>
 #         http://binux.me
@@ -11,12 +10,13 @@ from db.basedb import AlchemyMixin, BaseDB
 
 
 class Pubtpl(BaseDB, AlchemyMixin):
-    '''
+    """
     Site db
 
     regEn
-    '''
-    __tablename__ = 'pubtpl'
+    """
+
+    __tablename__ = "pubtpl"
     id = Column(Integer, primary_key=True)
     name = Column(Text)
     author = Column(Text)
@@ -37,11 +37,11 @@ class Pubtpl(BaseDB, AlchemyMixin):
         return self._insert(Pubtpl(**insert), sql_session=sql_session)
 
     def mod(self, id, sql_session=None, **kwargs):
-        assert id, 'need id'
+        assert id, "need id"
         return self._update(update(Pubtpl).where(Pubtpl.id == id).values(**kwargs), sql_session=sql_session)
 
     async def get(self, id, fields=None, one_or_none=False, first=True, to_dict=True, sql_session=None):
-        assert id, 'need id'
+        assert id, "need id"
         if fields is None:
             _fields = Pubtpl
         else:

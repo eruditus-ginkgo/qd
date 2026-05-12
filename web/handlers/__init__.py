@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- encoding: utf-8 -*-
 # vim: set et sw=4 ts=4 sts=4 ff=unix fenc=utf8:
 # Author: Binux<17175297.hk@gmail.com>
 #         http://binux.me
@@ -19,7 +18,7 @@ for file in os.listdir(os.path.dirname(__file__)):
     modules.append(file[:-3])
 
 for module in modules:
-    module_object = __import__(f'{__package__}.{module}', fromlist=["handlers"])
+    module_object = __import__(f"{__package__}.{module}", fromlist=["handlers"])
     if hasattr(module_object, "handlers"):
         handlers.extend(module_object.handlers)
     if hasattr(module_object, "ui_modules"):
