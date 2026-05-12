@@ -1,0 +1,43 @@
+# Version control
+.git/
+.github/
+.gitignore
+
+# Documentation
+docs/
+*.md
+LICENSE
+
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+web/node_modules/
+
+# Docker
+docker-compose*.yml
+Dockerfile*
+
+# Data
+config/database.db
+redis/data/
+
+# Secrets
+ssh/
+.env
+
+# Test files
+tests/
+
+# Build artifacts
+dist/
+build/
