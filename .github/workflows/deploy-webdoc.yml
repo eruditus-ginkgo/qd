@@ -3,7 +3,7 @@ name: Deploy Webdoc
 on:
   push:
     branches:
-      - master
+      - dev
       - webdoc
     paths:
       - ".github/workflows/deploy-webdoc.yml"
@@ -11,7 +11,7 @@ on:
 
 jobs:
   deploy:
-    if: startsWith(github.repository, 'qd-today/qd')
+    if: startsWith(github.repository, 'eruditus-ginkgo/qd')
     runs-on: ubuntu-latest
     defaults:
       run:

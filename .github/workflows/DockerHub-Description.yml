@@ -2,29 +2,21 @@ name: Update Docker Hub Description
 on:
   push:
     branches:
-      - master
+      - dev
     paths:
       - README.md
       - .github/workflows/DockerHub-Description.yml
 jobs:
   dockerHubDescription:
-    if: startsWith(github.repository, 'qd-today/qd')
+    if: startsWith(github.repository, 'eruditus-ginkgo/qd')
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
 
-    - name: Docker a76yyyy Hub Description
-      uses: peter-evans/dockerhub-description@v3
+    - name: Update GHCR Description
+      uses: peter-evans/dockerhub-description@v4
       with:
-        username: ${{ secrets.DOCKER_USERNAME }}
-        password: ${{ secrets.DOCKER_PASSWORD }}
-        repository: a76yyyy/qiandao
-        short-description: ${{ github.event.repository.description }}
-
-    - name: Docker qdtoday Hub Description
-      uses: peter-evans/dockerhub-description@v3
-      with:
-        username: ${{ secrets.QD_DOCKER_USERNAME }}
-        password: ${{ secrets.QD_DOCKER_PASSWORD }}
-        repository: qdtoday/qd
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+        repository: eruditus-ginkgo/qd
         short-description: ${{ github.event.repository.description }}
