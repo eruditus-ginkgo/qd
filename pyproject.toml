@@ -1,0 +1,84 @@
+[project]
+name = "qd"
+version = "1.0.0"
+description = "QD - HTTP请求定时任务自动执行框架 base on HAR Editor and Tornado Server"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+    "tornado>=6.4",
+    "sqlalchemy[asyncio]>=2.0,<3.0",
+    "aiohttp>=3.9",
+    "aiomysql>=0.2",
+    "aiosqlite>=0.20",
+    "aiofiles>=24.1",
+    "redis>=5.0",
+    "jinja2>=3.1",
+    "croniter>=2.0",
+    "pycryptodome>=3.19",
+    "cryptography>=42.0",
+    "passlib>=1.7",
+    "pbkdf2>=1.3",
+    "pycurl>=7.45",
+    "pysocks>=1.7",
+    "requests>=2.31",
+    "charset-normalizer>=3.3",
+    "u-msgpack-python>=2.8",
+    "faker>=22.0",
+    "incremental>=22.10",
+    "greenlet>=3.0",
+    "markupsafe>=2.1",
+    "colorama>=0.4; sys_platform == 'win32'",
+    "tzdata>=2023.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ddddocr>=1.4.7",
+    "types-croniter",
+    "types-requests",
+    "types-python-dateutil",
+    "types-aiofiles",
+    "sqlalchemy2-stubs",
+    "ruff>=0.4",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+]
+
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "E741",   # ambiguous variable name
+    "F401",   # imported but unused (wildcard imports in config)
+    "F403",   # wildcard imports
+    "F405",   # name may be undefined from wildcard import
+    "F811",   # redefinition of unused name
+    "B007",   # unused loop variable
+    "B023",   # function definition does not bind loop variable
+    "UP007",  # use X | Y for union types (defer to Phase 4)
+    "UP015",  # unnecessary open mode parameters
+]
+
+[tool.ruff.lint.per-file-ignores]
+"config.py" = ["F401", "F403", "F811"]
+"web/handlers/__init__.py" = ["F401", "F403"]
+"db/db_converter.py" = ["UP031"]
+"web/handlers/task.py" = ["UP031"]
+"web/handlers/my.py" = ["UP031"]
+"libs/fetcher.py" = ["B904", "B012"]
+"web/handlers/subscribe.py" = ["B904"]
+"qd.py" = ["B005"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
